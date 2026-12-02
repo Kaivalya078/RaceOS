@@ -1,9 +1,9 @@
 # app/ml/feature_engineering.py
-import pandas as pd
-import numpy as np
-from sqlalchemy import create_engine, text
-from dotenv import load_dotenv
 import os
+
+import pandas as pd
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
 
 load_dotenv()
 engine = create_engine(os.getenv("SYNC_DATABASE_URL"))
@@ -179,7 +179,7 @@ def build_lap_features(
 def build_training_df(rows: list[dict]) -> pd.DataFrame:
     """Used only if training from raw dicts instead of DB session."""
     df = pd.DataFrame(rows)
-    df = df[df["is_valid"] == True].copy()
+    df = df[df["is_valid"].astype(bool)].copy()
     df = df.dropna(subset=["lap_time", "compound", "tyre_age", "lap_number"])
     df["compound_enc"] = df["compound"].apply(encode_compound)
     df = df[df["compound_enc"] >= 0]

@@ -1,7 +1,7 @@
 alembic
 asyncpg
 fastapi
-fastf1
+fastf1>=3.10
 numpy
 pandas
 psycopg2-binary
@@ -12,3 +12,5 @@ sqlalchemy
 tqdm
 uvicorn
 xgboost
+pytest
+ruff

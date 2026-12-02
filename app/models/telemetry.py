@@ -1,5 +1,7 @@
-from sqlalchemy import Column, Integer, Float, ForeignKey, Index
+from sqlalchemy import Column, Float, ForeignKey, Index, Integer
+
 from app.database import Base
+
 
 class Telemetry(Base):
     __tablename__ = "telemetry"

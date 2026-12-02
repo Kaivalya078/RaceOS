@@ -1,5 +1,7 @@
-from sqlalchemy import Column, Integer, Float, String, Boolean, ForeignKey
+from sqlalchemy import Boolean, Column, Float, ForeignKey, Integer, String
+
 from app.database import Base
+
 
 class Lap(Base):
     __tablename__ = "laps"

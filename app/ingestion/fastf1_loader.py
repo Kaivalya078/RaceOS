@@ -1,12 +1,13 @@
+import math
+import os
+import warnings
+
 import fastf1
 import pandas as pd
-import numpy as np
-from sqlalchemy import create_engine, text
 from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
 from tqdm import tqdm
-import os
-import math
-import warnings
+
 warnings.filterwarnings("ignore")
 
 load_dotenv()

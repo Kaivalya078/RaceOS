@@ -1,8 +1,12 @@
+import math
+
+import pandas as pd
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session
 from sqlalchemy import text
+from sqlalchemy.orm import Session
+
 from app.api.deps import get_db
-import math 
+
 router = APIRouter(prefix="/laps", tags=["laps"])
 
 

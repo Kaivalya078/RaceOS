@@ -1,5 +1,7 @@
-from sqlalchemy import Column, Integer, Float, Boolean, ForeignKey
+from sqlalchemy import Boolean, Column, Float, ForeignKey, Integer
+
 from app.database import Base
+
 
 class Weather(Base):
     __tablename__ = "weather"

@@ -1,6 +1,8 @@
-from sqlalchemy import Column, Integer, Float, String, DateTime, JSON, ForeignKey
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.sql import func
+
 from app.database import Base
+
 
 class Prediction(Base):
     __tablename__ = "predictions"
