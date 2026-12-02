@@ -3,7 +3,7 @@ import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import type { Corner, Telemetry } from "@/lib/data";
 import { fmtLap } from "@/lib/format";
-import { gapAt, headingAt, miniSectorWinners, posAt, prepareLap, sampleAt, stepAt, tAtDist, type Lap } from "@/lib/replay/math";
+import { gapAt, headingAt, miniSectorWinners, pinToLine, posAt, prepareLap, sampleAt, stepAt, tAtDist, type Lap } from "@/lib/replay/math";
 import { buildTrack } from "@/lib/replay/track";
 import { drawCar, drawLabels, drawMini, drawTrack, drawTraces, drawTrail, TRACE_PAD, trackPaths, type Car } from "./draw";
 import { DriverCards, GapPanel, type HudDriver } from "./Hud";
@@ -81,8 +81,11 @@ export default function Replay({ dataPath, title, drivers, defaults, corners, ro
     if (!loaded || !view.current || !mini.current || !traces.current || !root.current) return;
     const meta = (c: string) => drivers.find((d) => d.code === c)!;
     const [ma, mb] = loaded.codes.map(meta);
-    const A: Car = { lap: loaded.a, code: ma.code, color: ma.color };
-    const B: Car = { lap: loaded.b, code: mb.code, color: mb.color === ma.color ? PAINT : mb.color };
+    // the timing line = the faster lap's first point; both laps start and finish exactly on it
+    const fast = loaded.a.lap_time <= loaded.b.lap_time ? loaded.a : loaded.b;
+    const line: [number, number] = [fast.x[0], fast.y[0]], dir: [number, number] = [fast.x[2] - fast.x[0], fast.y[2] - fast.y[0]];
+    const A: Car = { lap: pinToLine(loaded.a, line, dir), code: ma.code, color: ma.color };
+    const B: Car = { lap: pinToLine(loaded.b, line, dir), code: mb.code, color: mb.color === ma.color ? PAINT : mb.color };
     const ref = A.lap.lap_time <= B.lap.lap_time ? A : B;
     const tr = buildTrack(ref.lap, corners);
     const paths = trackPaths(tr);

@@ -4,12 +4,17 @@ import type { Telemetry } from "../data";
 
 export type Lap = Telemetry & { s: number[]; end: number };
 
-/** Gaussian smoothing, radius r, sigma sg; edges clamp. */
-export const smooth = (a: number[], r = 4, sg = 2) => a.map((_, i) => {
+/** Gaussian smoothing, radius r, sigma sg. Edges clamp, or with `pin` the series is point-reflected
+ *  beyond each end, which keeps both endpoints fixed and straight runs straight. */
+export const smooth = (a: number[], r = 4, sg = 2, pin = false) => a.map((_, i) => {
   let s = 0, w = 0;
+  const n = a.length, last = n - 1;
   for (let k = -r; k <= r; k++) {
-    const j = Math.min(Math.max(i + k, 0), a.length - 1), g = Math.exp((-k * k) / (2 * sg * sg));
-    s += a[j] * g; w += g;
+    const j = i + k, g = Math.exp((-k * k) / (2 * sg * sg));
+    const v = j >= 0 && j <= last ? a[j]
+      : !pin ? a[Math.min(Math.max(j, 0), last)]
+      : j < 0 ? 2 * a[0] - a[Math.min(-j, last)] : 2 * a[last] - a[Math.max(2 * last - j, 0)];
+    s += v * g; w += g;
   }
   return s / w;
 });
@@ -17,13 +22,35 @@ export const smooth = (a: number[], r = 4, sg = 2) => a.map((_, i) => {
 const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
 const clamp01 = (f: number) => Math.min(Math.max(f, 0), 1);
 
-/** Flip y, smooth the line, and measure its arc length scaled to the lap's final distance. */
+/** Flip y, smooth the line, and measure its arc length scaled to the lap's final distance.
+ *  Ends are pinned: clamped smoothing pulled the start forward and the finish back, leaving the car
+ *  stopped ~8 m short of the chequered line. */
 export function prepareLap(t: Telemetry): Lap {
-  const x = smooth(t.x), y = smooth(t.y.map((v) => -v));
+  const x = smooth(t.x, 4, 2, true), y = smooth(t.y.map((v) => -v), 4, 2, true);
+  return { ...t, x, y, s: arcLength(x, y, t.d[t.d.length - 1]), end: t.t[t.t.length - 1] };
+}
+
+/** Cumulative length along a line, scaled so it ends at `total` metres. */
+function arcLength(x: number[], y: number[], total: number): number[] {
   const s = [0];
   for (let i = 1; i < x.length; i++) s.push(s[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]));
-  const k = t.d[t.d.length - 1] / (s[s.length - 1] || 1);
-  return { ...t, x, y, s: s.map((v) => v * k), end: t.t[t.t.length - 1] };
+  const k = total / (s[s.length - 1] || 1);
+  return s.map((v) => v * k);
+}
+
+/** Start and finish the drawn line exactly on the timing line. Position samples are ~15 m apart at speed,
+ *  so a lap's first and last samples sit up to a sample either side of the line: drop the ones on the
+ *  wrong side (within 30 m of each end) and put the line point itself at both ends. Only the path
+ *  changes; distance and time (and so gap and delta) are untouched. `dir` = direction of travel. */
+export function pinToLine(lap: Lap, line: [number, number], dir: [number, number], finish = line): Lap {
+  const n = lap.x.length, last = lap.s[n - 1];
+  const ahead = (i: number, p: [number, number]) => (lap.x[i] - p[0]) * dir[0] + (lap.y[i] - p[1]) * dir[1];
+  let a = 0;
+  while (a < n - 1 && lap.s[a] < 30 && ahead(a, line) <= 0) a++;
+  let b = n - 1;
+  while (b > a && last - lap.s[b] < 30 && ahead(b, finish) >= 0) b--;
+  const x = [line[0], ...lap.x.slice(a, b + 1), finish[0]], y = [line[1], ...lap.y.slice(a, b + 1), finish[1]];
+  return { ...lap, x, y, s: arcLength(x, y, lap.d[lap.d.length - 1]) };
 }
 
 /** Last i with arr[i] <= v, clamped so i + 1 is always a valid index. */

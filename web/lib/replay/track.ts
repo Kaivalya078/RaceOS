@@ -18,7 +18,7 @@ export type Track = {
 /** halfW is in FastF1 units (decimetres): 55 ≈ a 11 m wide track. */
 export function buildTrack(ref: Lap, corners: { n: string; x: number; y: number; d: number }[], halfW = 55): Track {
   const N = ref.x.length;
-  const pts = ref.x.map((x, i) => ({ x, y: ref.y[i], d: ref.d[i] }));
+  const pts = ref.x.map((x, i) => ({ x, y: ref.y[i], d: ref.s[i] })); // s: distance along the drawn line
   const normals = pts.map((_, i) => {
     const a = pts[Math.max(i - 2, 0)], b = pts[Math.min(i + 2, N - 1)];
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
@@ -50,7 +50,7 @@ export function buildTrack(ref: Lap, corners: { n: string; x: number; y: number;
     return Math.max(-amp, Math.min(amp, o));
   });
   const oc = smooth(raw, 6, 3);
-  const run = (d0: number, d1: number): [number, number] => [idx(ref.d, Math.max(d0, 0)), Math.min(idx(ref.d, d1) + 1, N - 1)];
+  const run = (d0: number, d1: number): [number, number] => [idx(ref.s, Math.max(d0, 0)), Math.min(idx(ref.s, d1) + 1, N - 1)];
   const kerbs: [number, number, number][] = cs.flatMap((c) => [
     [...run(c.d - 30, c.d + 30), c.side * (halfW - 6)] as [number, number, number],
     [...run(c.d + 50, c.d + 120), -c.side * (halfW - 6)] as [number, number, number],
