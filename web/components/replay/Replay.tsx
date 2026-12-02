@@ -185,19 +185,23 @@ export default function Replay({ dataPath, title, drivers, defaults, corners, ro
   }, [loaded, drivers, corners, rotation]);
 
   // the one GSAP moment: five red lights, then lights out, on the first play
+  const lightsTl = useRef<gsap.core.Timeline | null>(null);
+  useEffect(() => () => { lightsTl.current?.kill(); }, []);
   const play = useCallback(() => {
+    // nothing to play until both laps are in, and the lights sequence runs to the end once started
+    if (!loaded || lightsTl.current?.isActive()) return;
     if (playing) { setPlaying(false); return; }
     if (started.current || !lights.current || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       started.current = true; setPlaying(true); return;
     }
     started.current = true;
     const bulbs = lights.current.querySelectorAll("i");
-    gsap.timeline({ onComplete: () => setPlaying(true) })
+    lightsTl.current = gsap.timeline({ onComplete: () => setPlaying(true) })
       .set(lights.current, { autoAlpha: 1 })
       .to(bulbs, { backgroundColor: "#e10600", boxShadow: "0 0 18px #e10600", duration: 0.08, stagger: 0.16 })
       .to(bulbs, { backgroundColor: "#2a0c0c", boxShadow: "none", duration: 0.05 }, "+=0.35")
       .to(lights.current, { autoAlpha: 0, duration: 0.15 });
-  }, [playing]);
+  }, [playing, loaded]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
