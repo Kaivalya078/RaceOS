@@ -1,8 +1,8 @@
-"""initial_schema
+"""schema v2
 
-Revision ID: 34234dc587a8
+Revision ID: 4e4d8570ec92
 Revises: 
-Create Date: 2026-05-11 11:39:59.794798
+Create Date: 2026-12-02 17:15:59.873376
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '34234dc587a8'
+revision: str = '4e4d8570ec92'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -33,11 +33,16 @@ def upgrade() -> None:
     sa.Column('session_id', sa.Integer(), autoincrement=True, nullable=False),
     sa.Column('year', sa.Integer(), nullable=False),
     sa.Column('round_number', sa.Integer(), nullable=False),
-    sa.Column('circuit_name', sa.String(length=100), nullable=False),
-    sa.Column('circuit_key', sa.String(length=50), nullable=True),
+    sa.Column('event_name', sa.String(length=100), nullable=False),
+    sa.Column('location', sa.String(length=100), nullable=True),
+    sa.Column('country', sa.String(length=100), nullable=True),
     sa.Column('session_type', sa.String(length=10), nullable=False),
+    sa.Column('session_name', sa.String(length=50), nullable=True),
     sa.Column('session_date', sa.DateTime(), nullable=True),
-    sa.PrimaryKeyConstraint('session_id')
+    sa.Column('rotation', sa.Float(), nullable=True),
+    sa.Column('corners', sa.JSON(), nullable=True),
+    sa.PrimaryKeyConstraint('session_id'),
+    sa.UniqueConstraint('year', 'round_number', 'session_type')
     )
     op.create_table('laps',
     sa.Column('lap_id', sa.Integer(), autoincrement=True, nullable=False),
@@ -55,8 +60,10 @@ def upgrade() -> None:
     sa.Column('pit_in_time', sa.Float(), nullable=True),
     sa.Column('pit_out_time', sa.Float(), nullable=True),
     sa.Column('track_status', sa.String(length=10), nullable=True),
+    sa.Column('position', sa.Integer(), nullable=True),
+    sa.Column('is_fastest', sa.Boolean(), nullable=False),
     sa.ForeignKeyConstraint(['driver_id'], ['drivers.driver_id'], ),
-    sa.ForeignKeyConstraint(['session_id'], ['sessions.session_id'], ),
+    sa.ForeignKeyConstraint(['session_id'], ['sessions.session_id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('lap_id')
     )
     op.create_table('predictions',
@@ -69,8 +76,27 @@ def upgrade() -> None:
     sa.Column('shap_values', sa.JSON(), nullable=True),
     sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=True),
     sa.ForeignKeyConstraint(['driver_id'], ['drivers.driver_id'], ),
-    sa.ForeignKeyConstraint(['session_id'], ['sessions.session_id'], ),
+    sa.ForeignKeyConstraint(['session_id'], ['sessions.session_id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('prediction_id')
+    )
+    op.create_table('results',
+    sa.Column('result_id', sa.Integer(), autoincrement=True, nullable=False),
+    sa.Column('session_id', sa.Integer(), nullable=False),
+    sa.Column('driver_id', sa.String(length=10), nullable=False),
+    sa.Column('full_name', sa.String(length=100), nullable=True),
+    sa.Column('team', sa.String(length=100), nullable=True),
+    sa.Column('team_color', sa.String(length=7), nullable=True),
+    sa.Column('position', sa.Integer(), nullable=True),
+    sa.Column('classified_position', sa.String(length=10), nullable=True),
+    sa.Column('grid', sa.Integer(), nullable=True),
+    sa.Column('status', sa.String(length=50), nullable=True),
+    sa.Column('points', sa.Float(), nullable=True),
+    sa.Column('time_s', sa.Float(), nullable=True),
+    sa.Column('q1_s', sa.Float(), nullable=True),
+    sa.Column('q2_s', sa.Float(), nullable=True),
+    sa.Column('q3_s', sa.Float(), nullable=True),
+    sa.ForeignKeyConstraint(['session_id'], ['sessions.session_id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('result_id')
     )
     op.create_table('weather',
     sa.Column('weather_id', sa.Integer(), autoincrement=True, nullable=False),
@@ -82,7 +108,7 @@ def upgrade() -> None:
     sa.Column('wind_speed', sa.Float(), nullable=True),
     sa.Column('wind_dir', sa.Float(), nullable=True),
     sa.Column('rainfall', sa.Boolean(), nullable=True),
-    sa.ForeignKeyConstraint(['session_id'], ['sessions.session_id'], ),
+    sa.ForeignKeyConstraint(['session_id'], ['sessions.session_id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('weather_id')
     )
     op.create_table('telemetry',
@@ -98,7 +124,7 @@ def upgrade() -> None:
     sa.Column('drs', sa.Integer(), nullable=True),
     sa.Column('x', sa.Float(), nullable=True),
     sa.Column('y', sa.Float(), nullable=True),
-    sa.ForeignKeyConstraint(['lap_id'], ['laps.lap_id'], ),
+    sa.ForeignKeyConstraint(['lap_id'], ['laps.lap_id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('telemetry_id')
     )
     op.create_index('ix_telemetry_lap_timestamp', 'telemetry', ['lap_id', 'timestamp'], unique=False)
@@ -111,6 +137,7 @@ def downgrade() -> None:
     op.drop_index('ix_telemetry_lap_timestamp', table_name='telemetry')
     op.drop_table('telemetry')
     op.drop_table('weather')
+    op.drop_table('results')
     op.drop_table('predictions')
     op.drop_table('laps')
     op.drop_table('sessions')

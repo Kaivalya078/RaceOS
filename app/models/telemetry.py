@@ -7,7 +7,7 @@ class Telemetry(Base):
     __tablename__ = "telemetry"
 
     telemetry_id = Column(Integer, primary_key=True, autoincrement=True)
-    lap_id       = Column(Integer, ForeignKey("laps.lap_id"), nullable=False)
+    lap_id       = Column(Integer, ForeignKey("laps.lap_id", ondelete="CASCADE"), nullable=False)
     timestamp    = Column(Float, nullable=False)
     distance     = Column(Float)
     speed        = Column(Float)

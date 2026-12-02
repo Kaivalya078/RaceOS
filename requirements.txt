@@ -8,7 +8,7 @@ psycopg2-binary
 pydantic
 python-dotenv
 scikit-learn
-sqlalchemy
+sqlalchemy[asyncio]
 tqdm
 uvicorn
 xgboost
