@@ -2,7 +2,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from app.export.build import align_distance, encode_telemetry, event_slug, key_facts, ordinal, story
+from app.export.build import (
+    align_distance,
+    encode_telemetry,
+    event_slug,
+    key_facts,
+    ordinal,
+    practice_rows,
+    reference_lap,
+    story,
+)
 
 
 def r(code, name, pos, grid, time_s=None, status="Finished", classified=None, **q):
@@ -99,3 +108,22 @@ def test_encode_telemetry_is_slim():
     enc = encode_telemetry(_tel(400, 90.0), [], lap_length=5400.0, lap_time=90.0)
     assert "rpm" not in enc and "drs" not in enc
     assert all(isinstance(v, int) for v in enc["x"][:5] + enc["y"][:5])
+
+
+def test_key_facts_non_starter_is_not_counted():
+    rows = [r(f"D{i:02d}", f"Driver {i:02d}", i, i) for i in range(1, 20)]
+    rows[11] = r("PIT", "Pit Lane", 12, 0)                          # pit-lane start among 19 starters → grid 19
+    rows.append(r("DNS", "Did Notstart", None, 0, status="Did not start", classified="W"))
+    assert key_facts(rows, "race")["most_gained"] == {"code": "PIT", "grid": 19, "pos": 12}
+
+
+def test_practice_rows_keep_drivers_without_a_timed_lap():
+    meta = {c: {"driver_id": c, "full_name": c} for c in ("NOR", "VER", "BEA")}
+    rows = practice_rows([("VER", 83.75), ("NOR", 83.5)], meta)
+    assert [(x["driver_id"], x["position"], x["time_s"]) for x in rows] == [
+        ("NOR", 1, 83.5), ("VER", 2, 83.75), ("BEA", None, None)]
+
+
+def test_reference_lap_skips_fastest_without_telemetry():
+    assert reference_lap([(11, 82.1), (12, 82.2), (13, 82.3)], {12, 13}) == 12
+    assert reference_lap([(11, 82.1)], set()) is None

@@ -35,10 +35,28 @@ def _classified(r: dict) -> bool:
     return str(r.get("classified_position") or "").isdigit()
 
 
+def practice_rows(fastest: list[tuple[str, float]], meta: dict[str, dict]) -> list[dict]:
+    """Practice classification: drivers ranked by fastest lap, then those with no timed lap (no position)."""
+    ranked = sorted(fastest, key=lambda f: f[1])
+    rows = [{**meta.get(c, {"driver_id": c}), "driver_id": c, "position": i + 1, "time_s": t}
+            for i, (c, t) in enumerate(ranked)]
+    timed = {c for c, _ in ranked}
+    return rows + [{**m, "driver_id": c, "position": None, "time_s": None} for c, m in meta.items() if c not in timed]
+
+
+def reference_lap(fastest: list[tuple[int, float]], with_telemetry: set[int]) -> int | None:
+    """The quickest lap (lap_id, time) that has telemetry: it sets the track outline and lap length."""
+    return next((lap_id for lap_id, _ in sorted(fastest, key=lambda f: f[1]) if lap_id in with_telemetry), None)
+
+
+def _started(r: dict) -> bool:
+    return str(r.get("classified_position") or "") != "W"   # FastF1: W = withdrawn / did not start
+
+
 def key_facts(results: list[dict], slug: str) -> dict:
     ordered = _by_pos(results)
     if slug in RACE_LIKE:
-        starters = len(results)
+        starters = sum(_started(r) for r in results)
         moves = []
         for r in ordered:
             if not _classified(r):

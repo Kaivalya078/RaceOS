@@ -13,7 +13,16 @@ import pandas as pd
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
-from app.export.build import QUALI_LIKE, RACE_LIKE, encode_telemetry, event_slug, key_facts, story
+from app.export.build import (
+    QUALI_LIKE,
+    RACE_LIKE,
+    encode_telemetry,
+    event_slug,
+    key_facts,
+    practice_rows,
+    reference_lap,
+    story,
+)
 
 load_dotenv()
 
@@ -44,17 +53,16 @@ def export_session(e, s: dict, out: Path) -> dict:
     meta = {r["driver_id"]: r for r in results}
     slug = s["session_type"]
 
+    timed = fastest.dropna(subset=["lap_time"])
     if slug not in RACE_LIKE and slug not in QUALI_LIKE:   # practice: rank by fastest lap
-        rank = fastest.dropna(subset=["lap_time"]).reset_index(drop=True)
-        story_rows = [{**meta.get(r.driver_id, {"driver_id": r.driver_id}), "driver_id": r.driver_id,
-                       "position": i + 1, "time_s": r.lap_time} for i, r in enumerate(rank.itertuples())]
+        story_rows = practice_rows(list(zip(timed["driver_id"], timed["lap_time"], strict=True)), meta)
     else:
         story_rows = results
 
     tel_all = pd.read_sql(
         f"select t.* from telemetry t join laps l on l.lap_id=t.lap_id where l.session_id={sid} and l.is_fastest", e)
-    ref = fastest.iloc[0] if len(fastest) else None
-    ref_tel = tel_all[tel_all["lap_id"] == ref["lap_id"]].sort_values("timestamp") if ref is not None else None
+    ref_id = reference_lap(list(zip(timed["lap_id"], timed["lap_time"], strict=True)), set(tel_all["lap_id"]))
+    ref_tel = tel_all[tel_all["lap_id"] == ref_id].sort_values("timestamp") if ref_id is not None else None
     lap_length = float(ref_tel["distance"].max()) if ref_tel is not None and len(ref_tel) else 0.0
     corners = s["corners"] or []
 
