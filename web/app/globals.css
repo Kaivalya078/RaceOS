@@ -46,6 +46,43 @@ h2 { font-stretch: 112%; font-weight: 750; font-size: 22px; }
 }
 
 section { padding: 34px 0 8px; }
+.split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px; }
+.scroll-x { overflow-x: auto; }
+
+/* session and view switcher */
+.sessions { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); margin-top: 6px; overflow-x: auto; }
+.sessions a { padding: 10px 14px 12px; color: var(--gravel); font-weight: 500; font-size: 14px; white-space: nowrap; }
+.sessions a.on, .sessions a:hover { color: var(--paint); }
+.views { margin-left: auto; display: flex; gap: 4px; }
+.views a { padding: 10px 12px; }
+
+/* headline numbers */
+.facts { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--rule); }
+.facts div { padding: 16px 0 18px; }
+.facts dt { color: var(--gravel); font-size: 13px; }
+.facts dd { font-size: 17px; font-weight: 600; margin-top: 2px; }
+.facts dd small { color: var(--gravel); font-weight: 400; font-size: 14px; }
+
+/* charts */
+.bump, .gainlost { width: 100%; height: auto; display: block; }
+.bl { fill: none; stroke-width: 1.4; opacity: .28; stroke-linejoin: round; transition: opacity .15s; }
+.bl.top { opacity: .9; stroke-width: 2.2; }
+.bump:hover .bl { opacity: .12; }
+.bump .bl:hover { opacity: 1; stroke-width: 3.2; }
+.bt { font-size: 12px; } .bt.top { font-weight: 600; }
+.gl { stroke: #2a2f35; }
+.ax { fill: var(--gravel); font-size: 11px; text-anchor: middle; }
+.gc { fill: var(--paint); font-size: 12px; font-weight: 600; }
+.gv { fill: var(--gravel); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .bl { transition: none; } }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; color: var(--gravel); font-weight: 400; font-size: 13px; padding: 0 8px 8px; white-space: nowrap; border-bottom: 1px solid var(--rule); }
+td { padding: 7px 8px; border-bottom: 1px solid #262a30; white-space: nowrap; }
+tr:hover td { background: var(--pit); }
+td.n, th.n { text-align: right; }
+.chip { display: inline-block; width: 4px; height: 14px; margin-right: 10px; vertical-align: -2px; }
 
 /* session list on the weekend hub */
 .slist { list-style: none; border-top: 1px solid var(--rule); margin-top: 14px; }
@@ -71,4 +108,9 @@ section { padding: 34px 0 8px; }
   .lede { font-size: 17px; }
   .slist a { grid-template-columns: 1fr; gap: 2px; }
   .rounds .hide-sm { display: none; }
+  .split { grid-template-columns: 1fr; gap: 28px; }
+  .facts { grid-template-columns: repeat(2, 1fr); column-gap: 16px; }
+  .sessions { flex-wrap: wrap; overflow-x: visible; }
+  .sessions a { padding: 10px 10px 12px; }
+  .views { margin-left: 0; width: 100%; border-top: 1px solid var(--rule); }
 }

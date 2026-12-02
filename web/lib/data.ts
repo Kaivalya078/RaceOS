@@ -71,3 +71,12 @@ export const roundParams = () =>
 /** The session that sums up a weekend: the race once it has run, else the latest session. */
 export const headlineSession = (r: RoundInfo): SessionSlug =>
   r.sessions.includes("race") ? "race" : r.sessions[r.sessions.length - 1];
+
+/** Every (year, round, session) triple, for generateStaticParams. */
+export const sessionParams = () =>
+  getIndex().seasons.flatMap((s) =>
+    s.rounds.flatMap((r) => r.sessions.map((session) => ({ year: String(s.year), round: r.slug, session }))));
+
+export const isRaceLike = (s: SessionSlug) => s === "race" || s === "sprint";
+export const isQualiLike = (s: SessionSlug) => s === "q" || s === "sq";
+export const familyName = (name: string | null | undefined, code: string) => name?.split(" ").pop() ?? code;
