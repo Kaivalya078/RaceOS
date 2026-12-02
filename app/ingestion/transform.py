@@ -72,8 +72,8 @@ def lap_rows(laps: pd.DataFrame, session_id: int) -> list[dict]:
             "compound": _none(r.get("Compound")) or "UNKNOWN",
             "tyre_age": _int(r.get("TyreLife")),
             "stint_number": _int(r.get("Stint")),
-            "is_valid": _none(r.get("LapTime")) is not None and not deleted
-                        and str(r.get("TrackStatus", "")) in ("1", "2"),
+            # valid = counts for timing (same rule as fastest_lap_numbers); flags are in track_status
+            "is_valid": _none(r.get("LapTime")) is not None and not deleted,
             "pit_in_time": _secs(r.get("PitInTime")),
             "pit_out_time": _secs(r.get("PitOutTime")),
             "track_status": str(_none(r.get("TrackStatus")) or ""),

@@ -88,3 +88,14 @@ def test_corner_rows_distance_from_nearest_sample():
     rows = corner_rows(corners, ref)
     assert rows[0]["n"] == "1"
     assert rows[0]["d"] in (50.0, 51.0)
+
+
+def test_lap_validity_is_timed_and_not_deleted_whatever_the_flags():
+    # FastF1 concatenates every track status seen in a lap ("12" = green then yellow)
+    laps = _laps([
+        {"Driver": "VER", "LapNumber": 1, "LapTime": td(seconds=77.7), "TrackStatus": "12"},
+        {"Driver": "VER", "LapNumber": 2, "LapTime": td(seconds=78.3), "TrackStatus": "1"},
+        {"Driver": "VER", "LapNumber": 3, "LapTime": td(seconds=77.0), "Deleted": True},
+        {"Driver": "VER", "LapNumber": 4},
+    ])
+    assert [r["is_valid"] for r in lap_rows(laps, 1)] == [True, True, False, False]
