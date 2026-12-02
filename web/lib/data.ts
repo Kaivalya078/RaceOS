@@ -1,6 +1,7 @@
 // Build-time only: reads the JSON written by export.py into public/data.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import type { Metadata } from "next";
 
 export type SessionSlug = "fp1" | "fp2" | "fp3" | "sq" | "sprint" | "q" | "race";
 
@@ -80,3 +81,11 @@ export const sessionParams = () =>
 export const isRaceLike = (s: SessionSlug) => s === "race" || s === "sprint";
 export const isQualiLike = (s: SessionSlug) => s === "q" || s === "sq";
 export const familyName = (name: string | null | undefined, code: string) => name?.split(" ").pop() ?? code;
+
+/** Title and description, mirrored into Open Graph. A page's openGraph replaces the layout's whole, so the
+ *  shared image (app/opengraph-image.png) is named again here. */
+export const pageMeta = (title: string, description: string): Metadata => ({
+  title, description,
+  openGraph: { title, description, siteName: "RaceOS", type: "website",
+    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, type: "image/png" }] },
+});

@@ -3,7 +3,7 @@ import Hero from "@/components/Hero";
 import LapDelta from "@/components/LapDelta";
 import SessionNav from "@/components/SessionNav";
 import PaceChart, { type PaceDriver } from "@/components/charts/PaceChart";
-import { getLaps, getRound, getSummary, isRaceLike, SESSION_LABEL, sessionParams, type SessionSlug } from "@/lib/data";
+import { getLaps, getRound, getSummary, isRaceLike, pageMeta, SESSION_LABEL, sessionParams, type SessionSlug } from "@/lib/data";
 import { fmtDate, fmtLap } from "@/lib/format";
 import { bestLaps } from "@/lib/laps";
 
@@ -13,7 +13,7 @@ export const generateStaticParams = sessionParams;
 export async function generateMetadata(props: PageProps<"/[year]/[round]/[session]/laps">): Promise<Metadata> {
   const { year, round, session } = await props.params;
   const s = getSummary(Number(year), round, session as SessionSlug);
-  return { title: `${s.name} ${SESSION_LABEL[s.session]} lap times – RaceOS`, description: s.story };
+  return pageMeta(`${s.name} ${SESSION_LABEL[s.session]} lap times – RaceOS`, s.story);
 }
 
 export default async function LapTimes(props: PageProps<"/[year]/[round]/[session]/laps">) {

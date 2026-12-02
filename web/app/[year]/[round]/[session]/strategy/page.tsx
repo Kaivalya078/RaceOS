@@ -3,7 +3,7 @@ import Hero from "@/components/Hero";
 import SessionNav from "@/components/SessionNav";
 import Degradation, { type DegLine } from "@/components/charts/Degradation";
 import StintTimeline from "@/components/charts/StintTimeline";
-import { getLaps, getRound, getSummary, isQualiLike, isRaceLike, SESSION_LABEL, sessionParams, type SessionSlug } from "@/lib/data";
+import { getLaps, getRound, getSummary, isQualiLike, isRaceLike, pageMeta, SESSION_LABEL, sessionParams, type SessionSlug } from "@/lib/data";
 import { fmtDate, fmtLap } from "@/lib/format";
 import { COMPOUND_COLOR, degradation, pitStops, stints } from "@/lib/stints";
 
@@ -13,7 +13,7 @@ export const generateStaticParams = () => sessionParams().filter((p) => !isQuali
 export async function generateMetadata(props: PageProps<"/[year]/[round]/[session]/strategy">): Promise<Metadata> {
   const { year, round, session } = await props.params;
   const s = getSummary(Number(year), round, session as SessionSlug);
-  return { title: `${s.name} ${SESSION_LABEL[s.session]} strategy – RaceOS`, description: s.story };
+  return pageMeta(`${s.name} ${SESSION_LABEL[s.session]} strategy – RaceOS`, s.story);
 }
 
 export default async function Strategy(props: PageProps<"/[year]/[round]/[session]/strategy">) {

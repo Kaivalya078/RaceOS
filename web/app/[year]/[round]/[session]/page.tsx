@@ -6,7 +6,7 @@ import SessionNav from "@/components/SessionNav";
 import BumpChart from "@/components/charts/BumpChart";
 import GainedLost from "@/components/charts/GainedLost";
 import {
-  getLaps, getRound, getSummary, isQualiLike, isRaceLike, SESSION_LABEL, sessionParams, type Laps, type SessionSlug,
+  getLaps, getRound, getSummary, isQualiLike, isRaceLike, pageMeta, SESSION_LABEL, sessionParams, type Laps, type SessionSlug,
 } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 import { gainedLost, positionsByLap } from "@/lib/positions";
@@ -17,7 +17,7 @@ export const generateStaticParams = sessionParams;
 export async function generateMetadata(props: PageProps<"/[year]/[round]/[session]">): Promise<Metadata> {
   const { year, round, session } = await props.params;
   const s = getSummary(Number(year), round, session as SessionSlug);
-  return { title: `${s.name} ${SESSION_LABEL[s.session]} – RaceOS`, description: s.story };
+  return pageMeta(`${s.name} ${SESSION_LABEL[s.session]} – RaceOS`, s.story);
 }
 
 function practiceExtra(laps: Laps): PracticeExtra {

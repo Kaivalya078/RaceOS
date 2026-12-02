@@ -1,10 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Hero from "@/components/Hero";
-import { getRound, getSummary, headlineSession, roundParams, SESSION_LABEL } from "@/lib/data";
+import { getRound, getSummary, headlineSession, pageMeta, roundParams, SESSION_LABEL } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 
 export const dynamicParams = false;
 export const generateStaticParams = roundParams;
+
+export async function generateMetadata(props: PageProps<"/[year]/[round]">): Promise<Metadata> {
+  const { year, round } = await props.params;
+  const r = getRound(Number(year), round);
+  return pageMeta(`${r.name} ${year} – RaceOS`, getSummary(Number(year), round, headlineSession(r)).story);
+}
 
 export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
   const { year, round } = await props.params;

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Hero from "@/components/Hero";
 import SessionNav from "@/components/SessionNav";
 import Replay from "@/components/replay/Replay";
-import { getRound, getSummary, SESSION_LABEL, sessionParams, type SessionSlug } from "@/lib/data";
+import { getRound, getSummary, pageMeta, SESSION_LABEL, sessionParams, type SessionSlug } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
 
 export const dynamicParams = false;
@@ -11,7 +11,7 @@ export const generateStaticParams = sessionParams;
 export async function generateMetadata(props: PageProps<"/[year]/[round]/[session]/replay">): Promise<Metadata> {
   const { year, round, session } = await props.params;
   const s = getSummary(Number(year), round, session as SessionSlug);
-  return { title: `${s.name} ${SESSION_LABEL[s.session]} lap replay – RaceOS`, description: s.story };
+  return pageMeta(`${s.name} ${SESSION_LABEL[s.session]} lap replay – RaceOS`, s.story);
 }
 
 export default async function ReplayPage(props: PageProps<"/[year]/[round]/[session]/replay">) {
