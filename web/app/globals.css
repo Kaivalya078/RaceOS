@@ -113,7 +113,7 @@ td.n, th.n { text-align: right; }
   .sessions { flex-wrap: wrap; overflow-x: visible; }
   .sessions a { padding: 10px 10px 12px; }
   .views { margin-left: 0; width: 100%; border-top: 1px solid var(--rule); }
-  .pace, .bump { min-width: 720px; }
+  .pace, .bump, .stints { min-width: 720px; }
 }
 
 /* lap times */
@@ -129,3 +129,9 @@ td.best { font-weight: 700; color: var(--paint); }
 .pickers select { color: var(--paint); }
 .pickers button[aria-pressed="true"] { color: var(--paint); border-bottom-width: 3px; }
 .pickers button:focus-visible, .pickers select:focus-visible { outline: 2px solid var(--paint); outline-offset: 1px; }
+
+/* strategy */
+.stints { width: 100%; height: auto; display: block; }
+.pitmark { stroke: var(--tarmac); stroke-width: 3; }
+.legend { display: flex; gap: 18px; color: var(--gravel); font-size: 13px; margin: 0 0 12px; text-transform: capitalize; }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
