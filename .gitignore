@@ -64,3 +64,6 @@ desktop.ini
 *.swo
 
 .superpowers/
+
+# Generated site data
+web/public/data/
