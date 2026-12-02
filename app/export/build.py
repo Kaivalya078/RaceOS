@@ -122,9 +122,9 @@ def encode_telemetry(rows: pd.DataFrame, corners: list[dict], lap_length: float,
     t = rows["timestamp"].to_numpy(float)
     return {
         "t": np.round(t - t[0], 3).tolist(),
-        "x": np.round(rows["x"].to_numpy(float), 1).tolist(),
-        "y": np.round(rows["y"].to_numpy(float), 1).tolist(),
+        "x": np.round(rows["x"].to_numpy(float)).astype(int).tolist(),   # FastF1 units are 0.1 m
+        "y": np.round(rows["y"].to_numpy(float)).astype(int).tolist(),
         "d": np.round(d, 1).tolist(),
-        **{k: rows[k].fillna(0).round().astype(int).tolist() for k in ("speed", "throttle", "gear", "rpm", "drs")},
+        **{k: rows[k].fillna(0).round().astype(int).tolist() for k in ("speed", "throttle", "gear")},
         "brake": rows["brake"].fillna(0).astype(bool).astype(int).tolist(),
     }

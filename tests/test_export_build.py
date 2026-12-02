@@ -93,3 +93,9 @@ def test_encode_telemetry_rejects_sparse_lap():
     enc = encode_telemetry(_tel(400, 90.0), [], lap_length=5400.0, lap_time=90.0)
     assert len({len(v) for v in enc.values()}) == 1 and len(enc["t"]) == 400
     assert enc["d"][-1] == pytest.approx(5400.0)
+
+
+def test_encode_telemetry_is_slim():
+    enc = encode_telemetry(_tel(400, 90.0), [], lap_length=5400.0, lap_time=90.0)
+    assert "rpm" not in enc and "drs" not in enc
+    assert all(isinstance(v, int) for v in enc["x"][:5] + enc["y"][:5])
