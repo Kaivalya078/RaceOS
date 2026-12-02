@@ -26,7 +26,7 @@ export type ResultRow = {
   classified: string | null; grid: number | null; status: string | null; time: number | null; pts: number | null;
   q1: number | null; q2: number | null; q3: number | null;
 };
-export type Corner = { number: number; letter?: string; x: number; y: number; d: number; angle?: number };
+export type Corner = { n: string; x: number; y: number; d: number };
 export type Circuit = { rotation: number; corners: Corner[]; outline: { x: number[]; y: number[] }; length: number };
 export type DriverRef = { code: string; name: string; team: string; color: string; fastest: boolean };
 export type Summary = {
