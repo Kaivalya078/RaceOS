@@ -31,15 +31,18 @@ export function stints(laps: Laps): Stint[] {
   return out;
 }
 
-/** Every pit entry; duration = pit lane time (next lap's pit_out − this lap's pit_in). */
+/** Every pit stop; duration = pit lane time (next lap's pit_out − this lap's pit_in). Not counted: a pit
+ *  entry with no lap after it (retirement or end of session) and stops under a red flag (status 5),
+ *  where the "pit lane time" is the whole suspension. */
 export function pitStops(laps: Laps): PitStop[] {
   const out: PitStop[] = [];
+  const red = (i: number) => (laps.track_status[i] ?? "").includes("5");
   for (const [code, rows] of byDriver(laps)) {
     rows.forEach((i, k) => {
       const pin = laps.pit_in[i];
-      if (pin == null) return;
       const next = rows[k + 1];
-      const pout = next != null && laps.lap[next] === laps.lap[i] + 1 ? laps.pit_out[next] : null;
+      if (pin == null || next == null || red(i) || red(next)) return;
+      const pout = laps.lap[next] === laps.lap[i] + 1 ? laps.pit_out[next] : null;
       out.push({ code, lap: laps.lap[i], duration_s: pout != null ? Math.round((pout - pin) * 1000) / 1000 : null });
     });
   }

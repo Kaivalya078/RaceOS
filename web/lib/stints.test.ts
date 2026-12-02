@@ -49,3 +49,16 @@ describe("degradation", () => {
     expect(degradation(race, "HARD")).toEqual([{ tyreAge: 1, median: 108, n: 1 }, { tyreAge: 2, median: 88, n: 1 }]);
   });
 });
+
+describe("pitStops edge cases", () => {
+  it("leaves out red-flag stops and a pit entry on the last lap", () => {
+    const l = laps([
+      ["LEC", 10, 95, "MEDIUM", 10, 1, 1000, null, "1"],    // normal stop
+      ["LEC", 11, 110, "HARD", 1, 2, null, 1022.5, "1"],
+      ["LEC", 12, 95, "HARD", 2, 2, 2000, null, "15"],     // in under the red flag
+      ["LEC", 13, 900, "HARD", 3, 2, null, 3500, "5"],     // out after the restart, 25 min later
+      ["LEC", 14, 91, "HARD", 4, 2, 5000, null, "1"],      // retired into the pits on the last lap it ran
+    ]);
+    expect(pitStops(l)).toEqual([{ code: "LEC", lap: 10, duration_s: 22.5 }]);
+  });
+});
