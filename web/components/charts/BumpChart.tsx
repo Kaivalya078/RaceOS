@@ -3,9 +3,9 @@ import type { ResultRow } from "@/lib/data";
 const W = 1100, H = 420, L = 34, R = 980, T = 12, B = 394;
 
 /** Running order lap by lap. Hover a line to isolate it (CSS only); the team's second driver is dashed. */
-export default function BumpChart({ positions, results }: { positions: Record<string, number[]>; results: ResultRow[] }) {
-  const laps = Math.max(...Object.values(positions).map((p) => p.length));
-  const n = Math.max(results.length, ...Object.values(positions).flat());
+export default function BumpChart({ positions, results }: { positions: Record<string, [number, number][]>; results: ResultRow[] }) {
+  const laps = Math.max(...Object.values(positions).flatMap((p) => p.map((q) => q[0])));
+  const n = Math.max(results.length, ...Object.values(positions).flatMap((p) => p.map((q) => q[1])));
   if (laps < 2 || n < 2) return null;
   const x = (i: number) => L + (i * (R - L)) / (laps - 1);
   const y = (p: number) => T + ((p - 1) * (B - T)) / (n - 1);
@@ -33,7 +33,7 @@ export default function BumpChart({ positions, results }: { positions: Record<st
       {[...lines].reverse().map(({ r, second, top, pts }) => (
         <polyline key={r.code} className={top ? "bl top" : "bl"} stroke={r.color ?? "#8b8f94"}
           strokeDasharray={second ? "6 4" : undefined}
-          points={pts.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(" ")}>
+          points={pts.map(([lap, p]) => `${x(lap - 1).toFixed(1)},${y(p).toFixed(1)}`).join(" ")}>
           <title>{r.name ?? r.code}</title>
         </polyline>
       ))}

@@ -14,7 +14,12 @@ describe("positionsByLap", () => {
       lap: [2, 1, 1, 2, 3],
       position: [2, 1, 1, 2, 1],
     } as unknown as Laps;
-    expect(positionsByLap(laps)).toEqual({ VER: [1, 2, 1], NOR: [1, 2] });
+    expect(positionsByLap(laps)).toEqual({ VER: [[1, 1], [2, 2], [3, 1]], NOR: [[1, 1], [2, 2]] });
+  });
+
+  it("keeps each position on its own lap when one is missing", () => {
+    const laps = { driver: ["VER", "VER", "VER"], lap: [1, 2, 3], position: [3, null, 1] } as unknown as Laps;
+    expect(positionsByLap(laps)).toEqual({ VER: [[1, 3], [3, 1]] });
   });
 });
 
@@ -25,6 +30,13 @@ describe("gainedLost", () => {
     const out = gainedLost(rows);
     expect(out[0]).toMatchObject({ code: "PIT", delta: 8 });
     expect(out.map((d) => d.delta)).toEqual([...out.map((d) => d.delta)].sort((a, b) => b - a));
+  });
+
+  it("does not count a driver who did not start (W) as a starter", () => {
+    const rows = Array.from({ length: 19 }, (_, i) => row(`D${i + 1}`, i + 1, i + 1));
+    rows[11] = row("PIT", 12, 0);
+    rows.push({ ...row("DNS", 0, 0, "W"), pos: null });
+    expect(gainedLost(rows)[0]).toMatchObject({ code: "PIT", grid: 19, delta: 7 });
   });
 
   it("leaves out drivers who were not classified", () => {

@@ -1,5 +1,6 @@
 import { isQualiLike, isRaceLike, type ResultRow, type SessionSlug } from "@/lib/data";
 import { fmtGap, fmtLap } from "@/lib/format";
+import { gainedLost, started } from "@/lib/positions";
 
 export type PracticeExtra = Record<string, { compound: string | null; laps: number }>;
 
@@ -14,21 +15,22 @@ export default function ResultsTable({ results, session, practice }: {
   const rows = [...results].sort((a, b) => (a.pos ?? 99) - (b.pos ?? 99));
 
   if (isRaceLike(session)) {
+    const moves = Object.fromEntries(gainedLost(results).map((m) => [m.code, m.delta])); // same numbers as the chart
     return (
       <table>
         <thead><tr><th className="n">Pos</th><th>Driver</th><th className="n">Grid</th><th className="n">+/−</th><th className="n">Time</th><th className="n">Pts</th></tr></thead>
         <tbody>
           {rows.map((r, i) => {
-            const grid = r.grid && r.grid > 0 ? r.grid : null;
+            const grid = !started(r) ? "DNS" : r.grid && r.grid > 0 ? r.grid : "Pit";
             const classified = /^\d+$/.test(r.classified ?? "");
-            const d = grid && classified && r.pos ? grid - r.pos : null;
+            const d: number | null = moves[r.code] ?? null;
             const time = i === 0 && r.time != null ? fmtLap(r.time)
               : r.status === "Finished" && r.time != null ? fmtGap(r.time) : r.status ?? "";
             return (
               <tr key={r.code}>
                 <td className="n">{classified ? r.pos : <span className="mut">{r.classified}</span>}</td>
                 <Driver r={r} />
-                <td className="n mut">{grid ?? "Pit"}</td>
+                <td className="n mut">{grid}</td>
                 <td className={`n ${d && d > 0 ? "up" : d && d < 0 ? "dn" : "mut"}`}>{d == null ? "" : d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "0"}</td>
                 <td className={`n ${r.status === "Finished" || i === 0 ? "" : "mut"}`}>{time}</td>
                 <td className="n">{r.pts ? r.pts : ""}</td>
@@ -73,7 +75,7 @@ export default function ResultsTable({ results, session, practice }: {
           <tr key={r.code}>
             <td className="n">{r.pos}</td>
             <Driver r={r} />
-            <td className="n">{r.time != null ? fmtLap(r.time) : "–"}</td>
+            <td className="n">{r.time != null ? fmtLap(r.time) : <span className="mut">No time</span>}</td>
             <td className="n mut">{i > 0 && r.time != null && lead != null ? fmtGap(r.time - lead) : ""}</td>
             <td className="mut">{practice?.[r.code]?.compound?.toLowerCase() ?? ""}</td>
             <td className="n mut">{practice?.[r.code]?.laps ?? ""}</td>
