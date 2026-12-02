@@ -20,7 +20,7 @@ export default function BumpChart({ positions, results }: { positions: Record<st
   const ticks = [1, ...Array.from({ length: Math.floor(laps / 10) }, (_, i) => (i + 1) * 10).filter((t) => t < laps - 3), laps];
 
   return (
-    <svg className="bump" viewBox={`0 0 ${W} ${H + 24}`} role="img" aria-label="Running order by lap">
+    <div className="scroll-x"><svg className="bump" viewBox={`0 0 ${W} ${H + 24}`} role="img" aria-label="Running order by lap">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={x(t - 1)} x2={x(t - 1)} y1={T} y2={B} className="gl" />
@@ -42,6 +42,6 @@ export default function BumpChart({ positions, results }: { positions: Record<st
           {r.pos} {r.code}
         </text>
       ))}
-    </svg>
+    </svg></div>
   );
 }

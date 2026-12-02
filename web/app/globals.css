@@ -47,7 +47,7 @@ h2 { font-stretch: 112%; font-weight: 750; font-size: 22px; }
 
 section { padding: 34px 0 8px; }
 .split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px; }
-.scroll-x { overflow-x: auto; }
+.scroll-x { overflow-x: auto; scrollbar-color: var(--rule) transparent; }
 
 /* session and view switcher */
 .sessions { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); margin-top: 6px; overflow-x: auto; }
@@ -113,4 +113,19 @@ td.n, th.n { text-align: right; }
   .sessions { flex-wrap: wrap; overflow-x: visible; }
   .sessions a { padding: 10px 10px 12px; }
   .views { margin-left: 0; width: 100%; border-top: 1px solid var(--rule); }
+  .pace, .bump { min-width: 720px; }
 }
+
+/* lap times */
+.pace { width: 100%; height: auto; display: block; }
+.sc { fill: #2a2a22; }
+td.best { font-weight: 700; color: var(--paint); }
+.pickers { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; align-items: center; color: var(--gravel); font-size: 14px; }
+.pickers label { margin-right: 10px; }
+.pickers button, .pickers select {
+  font: inherit; font-size: 13px; color: var(--gravel); background: var(--pit); border: 1px solid var(--rule);
+  padding: 4px 9px; cursor: pointer;
+}
+.pickers select { color: var(--paint); }
+.pickers button[aria-pressed="true"] { color: var(--paint); border-bottom-width: 3px; }
+.pickers button:focus-visible, .pickers select:focus-visible { outline: 2px solid var(--paint); outline-offset: 1px; }
