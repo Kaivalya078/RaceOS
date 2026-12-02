@@ -1,43 +1,29 @@
-"""
-RaceOS — Ingest a Formula 1 session into the database.
+"""Ingest one race weekend (all finished sessions) into Postgres.
 
-Usage:
-    python ingest.py <year> <round_number>
-
-Examples:
-    python ingest.py 2024 1      # 2024 Bahrain GP
-    python ingest.py 2023 5      # 2023 Miami GP
+Usage: python ingest.py <year> <round> [session_slug] [--force]
+  python ingest.py 2025 24            # every finished session of the 2025 Abu Dhabi weekend
+  python ingest.py 2025 24 race --force
 """
 import sys
 
+from app.ingestion.fastf1_loader import AUTH_MESSAGE, AuthExpired, ingest_weekend, token_ok
 
-def main():
-    if len(sys.argv) < 3:
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if len(args) < 2:
         print(__doc__)
-        print("Error: Please provide year and round_number as arguments.")
-        sys.exit(1)
-
+        return 1
+    if not token_ok():
+        print(AUTH_MESSAGE)
+        return 2
     try:
-        year = int(sys.argv[1])
-        round_number = int(sys.argv[2])
-    except ValueError:
-        print("Error: year and round_number must be integers.")
-        sys.exit(1)
-
-    print(f"\n{'='*50}")
-    print(f"  RaceOS Ingestion")
-    print(f"  Year: {year}  |  Round: {round_number}")
-    print(f"{'='*50}")
-
-    from app.ingestion.fastf1_loader import load_session
-
-    try:
-        load_session(year=year, round_number=round_number, session_type="R")
-        print(f"\n✓ Ingestion complete for {year} Round {round_number}.")
-    except Exception as e:
-        print(f"\n✕ Ingestion failed: {e}")
-        sys.exit(1)
+        ingest_weekend(int(args[0]), int(args[1]), force="--force" in sys.argv, only=args[2] if len(args) > 2 else None)
+    except AuthExpired:
+        print(AUTH_MESSAGE)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

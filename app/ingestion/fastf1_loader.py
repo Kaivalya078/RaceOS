@@ -1,286 +1,188 @@
-import math
+"""Ingest F1 sessions from FastF1 into Postgres.
+
+Account safety (FastF1 uses Kaivalya's F1TV login): one process at a time, sessions one after
+another with PAUSE_S between them, FastF1 cache always on, never log in or touch credentials here.
+"""
 import os
+import time
 import warnings
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 import fastf1
 import pandas as pd
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
-from tqdm import tqdm
+from fastf1.exceptions import F1AuthError, RateLimitExceededError
+from sqlalchemy import create_engine, delete, insert, select, text
 
-warnings.filterwarnings("ignore")
+from app.ingestion.transform import (
+    corner_rows,
+    fastest_lap_numbers,
+    lap_rows,
+    result_rows,
+    session_slug,
+    telemetry_rows,
+)
+from app.models import F1Session, Lap, Result
 
+warnings.filterwarnings("ignore", category=FutureWarning)
 load_dotenv()
 
-engine = create_engine(os.getenv("SYNC_DATABASE_URL"))
-
-cache_path = os.getenv("FASTF1_CACHE_PATH", "./cache/fastf1")
-os.makedirs(cache_path, exist_ok=True)
-fastf1.Cache.enable_cache(cache_path)
+PAUSE_S = 10
+AUTH_MESSAGE = "F1TV login expired or missing. Run: python -m fastf1 auth f1tv --authenticate"
+_SETTLE = timedelta(hours=3)  # a session is only ingested once it has surely finished
 
 
-def load_session(year, round_number, session_type="R"):
-    print(f"\nLoading {year} Round {round_number} - {session_type}")
-    session = fastf1.get_session(year, round_number, session_type)
-    session.load(telemetry=True, weather=True, messages=False)
-
-    circuit_name = session.event["EventName"]
-    circuit_key  = session.event["Location"]
-    session_date = session.date
-
-    print(f"Circuit : {circuit_name}")
-    print(f"Date    : {session_date}")
-
-    session_id = upsert_session(
-        year, round_number, circuit_name,
-        circuit_key, session_type, session_date
-    )
-    print(f"Session ID: {session_id}")
-
-    upsert_drivers(session)
-    insert_weather(session, session_id)
-    insert_laps_and_telemetry(session, session_id)
-
-    print("\nSession loaded successfully.")
+class AuthExpired(RuntimeError):
+    """Stop everything: Kaivalya has to log in again himself."""
 
 
-def upsert_session(year, round_number, circuit_name,
-                   circuit_key, session_type, session_date):
-    with engine.begin() as conn:
-        result = conn.execute(text("""
-            SELECT session_id FROM sessions
-            WHERE year = :year
-              AND round_number = :round
-              AND session_type = :stype
-        """), {"year": year, "round": round_number, "stype": session_type})
-        row = result.fetchone()
-        if row:
-            print(f"Session already exists (ID: {row[0]})")
-            return row[0]
+@lru_cache
+def engine():
+    return create_engine(os.environ["SYNC_DATABASE_URL"])
 
-        result = conn.execute(text("""
-            INSERT INTO sessions
-                (year, round_number, circuit_name, circuit_key, session_type, session_date)
-            VALUES
-                (:year, :round, :circuit_name, :circuit_key, :stype, :date)
-            RETURNING session_id
-        """), {
-            "year":         year,
-            "round":        round_number,
-            "circuit_name": circuit_name,
-            "circuit_key":  circuit_key,
-            "stype":        session_type,
-            "date":         session_date
-        })
-        return result.fetchone()[0]
 
-def upsert_drivers(session):
-    drivers = []
-    # Pull driver list from laps — guarantees same IDs used in lap inserts
-    laps_drivers = session.laps["Driver"].unique()
+@lru_cache
+def _cache():
+    path = os.getenv("FASTF1_CACHE_PATH", "./cache/fastf1")
+    os.makedirs(path, exist_ok=True)
+    fastf1.Cache.configure(cache_dir=path)
 
-    for drv in laps_drivers:
+
+def is_auth_error(exc: BaseException) -> bool:
+    return isinstance(exc, (F1AuthError, RateLimitExceededError, AuthExpired)) or \
+        "No F1 account credentials" in str(exc)
+
+
+def token_ok() -> bool:
+    """True if FastF1 has a stored, unexpired F1TV token. Never signs in, never exposes the token."""
+    from fastf1.internals.f1account import token_manager
+    tok = token_manager.get_stored()
+    return tok is not None and tok.is_valid()
+
+
+def sessions_to_ingest(event: pd.Series, now: datetime, done: set[str], force: bool) -> list[str]:
+    out = []
+    for i in range(1, 6):
+        name, start = event.get(f"Session{i}"), event.get(f"Session{i}DateUtc")
+        if not name or pd.isna(start):
+            continue
         try:
-            info = session.get_driver(drv)
-            full_name = str(info.get("FullName", drv))
-            team      = str(info.get("TeamName", "Unknown"))
-            nat       = str(info.get("CountryCode", "Unknown"))
-            number    = int(info.get("DriverNumber", 0) or 0)
-        except Exception:
-            full_name = drv
-            team      = "Unknown"
-            nat       = "Unknown"
-            number    = 0
+            slug = session_slug(name)
+        except ValueError:
+            continue
+        if pd.Timestamp(start).to_pydatetime() + _SETTLE > now:
+            continue
+        if slug in done and not force:
+            continue
+        out.append(slug)
+    return out
 
-        drivers.append({
-            "driver_id":   drv,
-            "full_name":   full_name,
-            "team":        team,
-            "nationality": nat,
-            "number":      number
-        })
 
-    with engine.begin() as conn:
-        for d in drivers:
-            conn.execute(text("""
+def _session_name(event: pd.Series, slug: str) -> str:
+    for i in range(1, 6):
+        name = event.get(f"Session{i}")
+        if name and session_slug_or_none(name) == slug:
+            return name
+    raise ValueError(f"{slug} not in event")
+
+
+def session_slug_or_none(name: str) -> str | None:
+    try:
+        return session_slug(name)
+    except ValueError:
+        return None
+
+
+def ingested(year: int, rnd: int) -> set[str]:
+    with engine().connect() as c:
+        rows = c.execute(select(F1Session.session_type).where(
+            F1Session.year == year, F1Session.round_number == rnd)).scalars()
+        return set(rows)
+
+
+def ingest_session(year: int, rnd: int, session_name: str) -> int:
+    """Load one session and replace its rows. Returns session_id."""
+    _cache()
+    slug = session_slug(session_name)
+    s = fastf1.get_session(year, rnd, session_name)
+    s.load(laps=True, telemetry=True, weather=True, messages=True)
+    try:
+        laps = s.laps
+    except Exception:
+        laps = pd.DataFrame()
+    if laps.empty:
+        if not token_ok():
+            raise AuthExpired(AUTH_MESSAGE)
+        raise RuntimeError(f"No lap data for {year} R{rnd} {slug}")
+
+    ev = s.event
+    results = result_rows(s.results, 0)
+    lrows = lap_rows(laps, 0)
+    fastest = fastest_lap_numbers(laps)
+
+    ci = s.get_circuit_info()
+    ref_lap = laps.pick_fastest()
+    corners = corner_rows(ci.corners, ref_lap.get_telemetry()) if ref_lap is not None else []
+
+    with engine().begin() as c:
+        c.execute(delete(F1Session).where(F1Session.year == year, F1Session.round_number == rnd,
+                                          F1Session.session_type == slug))
+        sid = c.execute(insert(F1Session).returning(F1Session.session_id), {
+            "year": year, "round_number": rnd, "event_name": ev["EventName"], "location": ev["Location"],
+            "country": ev["Country"], "session_type": slug, "session_name": session_name,
+            "session_date": s.date, "rotation": float(ci.rotation), "corners": corners,
+        }).scalar_one()
+
+        codes = {r["driver_id"]: r for r in results} | {r["driver_id"]: {} for r in lrows if r["driver_id"]}
+        for code, r in codes.items():
+            c.execute(text("""
                 INSERT INTO drivers (driver_id, full_name, team, nationality, number)
-                VALUES (:driver_id, :full_name, :team, :nationality, :number)
-                ON CONFLICT (driver_id) DO UPDATE
-                SET team      = EXCLUDED.team,
-                    full_name = EXCLUDED.full_name
-            """), d)
+                VALUES (:id, :name, :team, '', 0)
+                ON CONFLICT (driver_id) DO UPDATE SET full_name = EXCLUDED.full_name, team = EXCLUDED.team
+            """), {"id": code, "name": r.get("full_name") or code, "team": r.get("team") or ""})
 
-    print(f"Upserted {len(drivers)} drivers")
+        if results:
+            c.execute(insert(Result), [{**r, "session_id": sid} for r in results])
+        lap_ids = {}
+        if lrows:
+            stmt = insert(Lap).returning(Lap.lap_id, Lap.driver_id, Lap.lap_number, sort_by_parameter_order=True)
+            for row in c.execute(stmt, [{**r, "session_id": sid} for r in lrows]):
+                lap_ids[(row.driver_id, row.lap_number)] = row.lap_id
 
+        w = s.weather_data
+        if w is not None and not w.empty:
+            wd = pd.DataFrame({
+                "session_id": sid, "timestamp": w["Time"].dt.total_seconds(), "air_temp": w["AirTemp"],
+                "track_temp": w["TrackTemp"], "humidity": w["Humidity"], "wind_speed": w["WindSpeed"],
+                "wind_dir": w["WindDirection"], "rainfall": w["Rainfall"].astype(bool)})
+            wd.to_sql("weather", c, if_exists="append", index=False, method="multi")
 
-def insert_weather(session, session_id):
-    weather_df = session.weather_data.copy()
-    if weather_df.empty:
-        print("No weather data available")
-        return
-
-    weather_df = weather_df.rename(columns={
-        "Time":          "timestamp",
-        "AirTemp":       "air_temp",
-        "TrackTemp":     "track_temp",
-        "Humidity":      "humidity",
-        "WindSpeed":     "wind_speed",
-        "WindDirection": "wind_dir",
-        "Rainfall":      "rainfall"
-    })
-
-    weather_df["timestamp"]  = weather_df["timestamp"].dt.total_seconds()
-    weather_df["session_id"] = session_id
-    weather_df["rainfall"]   = weather_df["rainfall"].astype(bool)
-
-    cols = [
-        "session_id", "timestamp", "air_temp", "track_temp",
-        "humidity", "wind_speed", "wind_dir", "rainfall"
-    ]
-    weather_df[cols].to_sql(
-        "weather", engine,
-        if_exists="append", index=False, method="multi"
-    )
-    print(f"Inserted {len(weather_df)} weather rows")
-
-
-def _nan_to_none(v):
-    """Convert float NaN / Inf to None so the DB stores SQL NULL, not 'NaN'."""
-    if v is None:
-        return None
-    if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
-        return None
-    # pandas NA / NaT
-    try:
-        if pd.isna(v):
-            return None
-    except (TypeError, ValueError):
-        pass
-    return v
-
-
-def insert_lap(lap_row, session_id, driver_id):
-    try:
-        with engine.begin() as conn:
-            result = conn.execute(text("""
-                INSERT INTO laps (
-                    session_id, driver_id, lap_number,
-                    lap_time, sector1_time, sector2_time, sector3_time,
-                    compound, tyre_age, stint_number,
-                    is_valid, pit_in_time, pit_out_time, track_status
-                ) VALUES (
-                    :session_id, :driver_id, :lap_number,
-                    :lap_time, :s1, :s2, :s3,
-                    :compound, :tyre_age, :stint,
-                    :is_valid, :pit_in, :pit_out, :track_status
-                )
-                RETURNING lap_id
-            """), {
-                "session_id":   session_id,
-                "driver_id":    driver_id,
-                "lap_number":   int(lap_row.get("LapNumber", 0)),
-                "lap_time":     _nan_to_none(lap_row.get("LapTime")),
-                "s1":           _nan_to_none(lap_row.get("Sector1Time")),
-                "s2":           _nan_to_none(lap_row.get("Sector2Time")),
-                "s3":           _nan_to_none(lap_row.get("Sector3Time")),
-                "compound":     lap_row.get("Compound", "UNKNOWN"),
-                "tyre_age":     int(lap_row.get("TyreLife", 0) or 0),
-                "stint":        int(lap_row.get("Stint", 1) or 1),
-                "is_valid":     bool(lap_row.get("is_valid", False)),
-                "pit_in":       _nan_to_none(lap_row.get("PitInTime")),
-                "pit_out":      _nan_to_none(lap_row.get("PitOutTime")),
-                "track_status": str(lap_row.get("TrackStatus", ""))
-            })
-            return result.fetchone()[0]
-    except Exception as e:
-        print(f"Lap insert error: {e}")
-        return None
-
-
-def insert_telemetry(tel, lap_id):
-    tel = tel.copy()
-
-    tel = tel.rename(columns={
-        "Time":     "timestamp",
-        "Distance": "distance",
-        "Speed":    "speed",
-        "Throttle": "throttle",
-        "Brake":    "brake",
-        "nGear":    "gear",
-        "RPM":      "rpm",
-        "DRS":      "drs",
-        "X":        "x",
-        "Y":        "y"
-    })
-
-    if hasattr(tel["timestamp"], "dt"):
-        tel["timestamp"] = tel["timestamp"].dt.total_seconds()
-
-    tel["lap_id"] = lap_id
-    tel["brake"]  = tel["brake"].astype(float)
-
-    cols = [
-        "lap_id", "timestamp", "distance", "speed",
-        "throttle", "brake", "gear", "rpm", "drs", "x", "y"
-    ]
-    cols = [c for c in cols if c in tel.columns]
-
-    tel[cols].to_sql(
-        "telemetry", engine,
-        if_exists="append", index=False,
-        method="multi", chunksize=500
-    )
-
-
-def insert_laps_and_telemetry(session, session_id):
-    laps_df = session.laps.copy()
-
-    def _to_seconds(x):
-        """Convert Timedelta → float seconds, everything else → None (never NaN)."""
-        if pd.isna(x):
-            return None
-        if hasattr(x, "total_seconds"):
-            secs = x.total_seconds()
-            return secs if math.isfinite(secs) else None
-        if isinstance(x, (int, float)):
-            return x if math.isfinite(x) else None
-        return None
-
-    for col in ["LapTime", "Sector1Time", "Sector2Time",
-                "Sector3Time", "PitInTime", "PitOutTime"]:
-        if col in laps_df.columns:
-            laps_df[col] = laps_df[col].apply(_to_seconds)
-
-    laps_df["is_valid"] = (
-        laps_df["TrackStatus"].isin(["1", "2"]) &
-        laps_df["Deleted"].fillna(False).eq(False) &
-        laps_df["LapTime"].notna()
-    )
-
-    if "Stint" not in laps_df.columns:
-        laps_df["Stint"] = (
-            laps_df.groupby("Driver")["FreshTyre"]
-            .transform(lambda x: x.ne(x.shift()).cumsum())
-        )
-
-    laps_df["session_id"] = session_id
-    all_drivers = laps_df["Driver"].unique()
-    print(f"\nProcessing {len(all_drivers)} drivers...")
-
-    for driver_id in tqdm(all_drivers):
-        driver_laps = laps_df[laps_df["Driver"] == driver_id].copy()
-
-        for _, lap_row in driver_laps.iterrows():
-            lap_id = insert_lap(lap_row, session_id, driver_id)
-            if lap_id is None:
-                continue
+        for code, n in fastest.items():
+            lap = laps[(laps["Driver"] == code) & (laps["LapNumber"] == n)].iloc[0]
             try:
-                tel = lap_row.get_telemetry()
-                if tel is not None and not tel.empty:
-                    insert_telemetry(tel, lap_id)
-            except Exception:
-                pass
+                tel = lap.get_telemetry()
+            except Exception as e:  # one driver's missing telemetry must not sink the session
+                print(f"  telemetry unavailable for {code} lap {n}: {e}")
+                continue
+            telemetry_rows(tel, lap_ids[(code, n)]).to_sql(
+                "telemetry", c, if_exists="append", index=False, method="multi", chunksize=500)
+    print(f"  {year} R{rnd} {slug}: {len(lrows)} laps, {len(fastest)} fastest-lap telemetry traces")
+    return sid
 
 
-if __name__ == "__main__":
-    load_session(year=2024, round_number=1, session_type="R")
+def ingest_weekend(year: int, rnd: int, force: bool = False, only: str | None = None) -> None:
+    _cache()
+    event = fastf1.get_event(year, rnd)
+    todo = sessions_to_ingest(event, datetime.now(timezone.utc).replace(tzinfo=None), ingested(year, rnd), force)
+    if only:
+        todo = [s for s in todo if s == only] or ([only] if force else [])
+    for i, slug in enumerate(todo):
+        if i:
+            time.sleep(PAUSE_S)
+        try:
+            ingest_session(year, rnd, _session_name(event, slug))
+        except Exception as e:
+            if is_auth_error(e):
+                raise AuthExpired(AUTH_MESSAGE) from e
+            print(f"  FAILED {year} R{rnd} {slug}: {e}")
