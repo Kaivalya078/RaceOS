@@ -9,7 +9,7 @@ Kaivalya's words: the site "looks bad", the palette "gives off slop vibes", navi
 ## Decisions taken with Kaivalya (mockups in `.superpowers/brainstorm/4886-1796287180/content/`)
 
 - **Look: A, "Pit wall"** (`style.html`). Near-black, dense timing-screen feel; team colour as a thin left stripe on rows plus a small colour-and-code badge ("MER", "FER"); red RACEOS logo block; everything else calm so team colours carry the colour.
-- **Navigation:** top bar `Live · Season · Hopium · History ▾`. History opens Drivers, Constructors, Circuits and the season list.
+- **Navigation: a left sidebar** (Kaivalya, after the mockups: "instead of top navbar I want it on the left side"). Fixed, about 210 px wide, full height: RACEOS logo block at the top, then `Live`, `Season`, `Hopium`, then a `History` group always open beneath it (Drivers, Constructors, Circuits, All seasons). The current page is marked with a red bar on its left edge. Content sits to the right of it. My call for phones (≤ 820 px): the sidebar becomes a slim top bar with the logo and a "Menu" button that opens the same list.
 - **Landing (`/`) = Live, layout 2** (`landing.html`): two columns. Left: next weekend card (flag, round, name, countdown, every session in the visitor's timezone), weather, a Hopium teaser. Right: drivers' top 5 and constructors' top 5 with team stripes, flags, badges.
 - **Hopium calculator** (`hopium.html`), **current season only**. Drivers / Constructors tabs. Left: each entry's still-possible finishing range (Champion, "P2 locked", "P3 fight", greyed when nothing is left to fight for). Right: a scenario builder for a live battle: set finishing positions for the cars involved in the remaining race(s) and see who ends ahead. In the off-season it shows the final verdict.
 
