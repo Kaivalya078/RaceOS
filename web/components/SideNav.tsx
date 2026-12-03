@@ -10,6 +10,7 @@ const History = ({ latest }: { latest: number | undefined }) => (
     <a href="/drivers/" data-s="drivers">Drivers</a>
     <a href="/constructors/" data-s="constructors">Constructors</a>
     <a href="/circuits/" data-s="circuits">Circuits</a>
+    <a href="/engines/" data-s="engines">Engines</a>
     <a href={`/${latest}/#seasons`} data-s="seasons">All seasons</a>
     <div className="group">Stats</div>
     <a href="/records/" data-s="records">Records</a>
@@ -17,6 +18,9 @@ const History = ({ latest }: { latest: number | undefined }) => (
     <a href="/trends/" data-s="trends">Trends</a>
     <a href="/nations/" data-s="nations">Nations</a>
     <a href="/on-this-day/" data-s="onthisday">On this day</a>
+    <a href="/head-to-head/" data-s="h2h">Head to head</a>
+    <a href="/teammate-path/" data-s="path">Teammate path</a>
+    <a href="/compare-circuits/" data-s="ccompare">Compare circuits</a>
   </>
 );
 
