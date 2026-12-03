@@ -45,3 +45,45 @@ def test_race_payload_splits_types():
     assert p["run"] is True
     assert [len(p["results"]), len(p["qualifying"]), len(p["pit_stops"]), len(p["practice"]["fp2"])] == [2, 1, 2, 1]
     assert [r["driver"] for r in p["results"]] == ["alain-prost", "ayrton-senna"]
+
+
+from app.history.build import career_totals, circuit_payload, season_payload  # noqa: E402
+
+
+def res(race_id, pos, pts=0, text=None, **kw):
+    return {"type": "RACE_RESULT", "race_id": race_id, "position_number": pos,
+            "position_text": text or (str(pos) if pos else "DNF"), "race_points": pts, **kw}
+
+
+def test_career_totals_counts_shared_drive_once():
+    t = career_totals([res(1, 1, 4), res(1, 5, 0)])
+    assert (t["wins"], t["entries"], t["starts"]) == (1, 1, 1)
+
+
+def test_career_totals_podiums_and_points():
+    t = career_totals([res(1, 1, 25), res(2, 3, 15), res(3, 4, 12), res(4, None, 0)])
+    assert (t["wins"], t["podiums"], t["points"], t["starts"]) == (1, 2, 52, 4)
+
+
+def test_career_totals_non_starter_is_an_entry_not_a_start():
+    t = career_totals([res(1, None, 0, "DNQ")])
+    assert (t["entries"], t["starts"]) == (1, 0)
+
+
+def test_season_payload_unrun_race_has_no_winner():
+    races = [{"id": 10, "round": 1, "slug": "01-a", "name": "A Grand Prix", "date": "2026-03-01",
+              "circuit_id": "a", "circuit_name": "A", "winner": "max-verstappen", "run": True},
+             {"id": 11, "round": 2, "slug": "02-b", "name": "B Grand Prix", "date": "2026-03-08",
+              "circuit_id": "b", "circuit_name": "B", "winner": None, "run": False}]
+    drivers = [{"position_number": 1, "position_text": "1", "driver_id": "max-verstappen", "points": 25,
+                "championship_won": False}]
+    by_race = [{"race_id": 10, "driver_id": "max-verstappen", "points": 25}]
+    p = season_payload(2026, races, drivers, [], by_race)
+    assert p["calendar"][1]["winner"] is None and p["calendar"][1]["run"] is False
+    assert p["drivers"][0]["by_round"] == [25, None]
+
+
+def test_circuit_payload_outline_only_when_given():
+    c = {"id": "adelaide", "name": "Adelaide", "place_name": "Adelaide", "country": "Australia", "length": 3.78,
+         "turns": 16, "type": "STREET", "direction": "CLOCKWISE"}
+    assert circuit_payload(c, [], None)["outline"] is None

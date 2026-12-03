@@ -68,3 +68,78 @@ def race_payload(race: dict, rows: list[dict]) -> dict:
             out["practice"].setdefault(f"fp{m.group(1)}", []).append(_practice(r))
     out["run"] = bool(out["results"])
     return out
+
+
+_NOT_STARTED = {"DNS", "DNQ", "DNPQ", "EX"}
+
+
+def _num(v) -> float:
+    return float(v) if v is not None else 0.0
+
+
+def career_totals(rows: list[dict], dedupe: bool = True) -> dict:
+    """Totals from RACE_RESULT rows (other types are ignored). dedupe=True (drivers): a shared drive counts once, at
+    its best-placed row, with the points of all rows. dedupe=False (constructors): every car counts."""
+    rows = [r for r in rows if r.get("type", "RACE_RESULT") == "RACE_RESULT"]
+    points = sum(_num(r.get("race_points")) for r in rows)
+    if dedupe:
+        best: dict = {}
+        for r in rows:
+            cur = best.get(r["race_id"])
+            key = r["position_number"] if r["position_number"] is not None else 10**6
+            if cur is None or key < (cur["position_number"] if cur["position_number"] is not None else 10**6):
+                best[r["race_id"]] = r
+        counted = list(best.values())
+    else:
+        counted = rows
+    pos = [r["position_number"] for r in counted]
+    return {
+        "entries": len({r["race_id"] for r in rows}),
+        "starts": len({r["race_id"] for r in rows if r["position_text"] not in _NOT_STARTED}),
+        "wins": sum(p == 1 for p in pos),
+        "podiums": sum(p is not None and p <= 3 for p in pos),
+        "poles": sum(bool(r.get("race_pole_position")) for r in counted),
+        "fastest_laps": sum(bool(r.get("race_fastest_lap")) for r in counted),
+        "points": round(points, 2),
+    }
+
+
+def season_payload(year: int, races: list[dict], driver_standing_rows: list[dict],
+                   constructor_standing_rows: list[dict], race_driver_standing_rows: list[dict]) -> dict:
+    """Calendar plus F1DB's own standings; by_round is each driver's cumulative points after each round (None for
+    rounds not run yet)."""
+    races = sorted(races, key=lambda r: r["round"])
+    cum = {(r["race_id"], r["driver_id"]): _num(r["points"]) for r in race_driver_standing_rows}
+    return {
+        "year": year,
+        "calendar": [{"round": r["round"], "slug": r["slug"], "name": r["name"], "date": str(r["date"]),
+                      "circuit": {"id": r["circuit_id"], "name": r["circuit_name"]}, "winner": r["winner"],
+                      "run": r["run"]} for r in races],
+        "drivers": [{"pos": d["position_number"], "pos_text": d["position_text"], "driver": d["driver_id"],
+                     "pts": _num(d["points"]), "champion": bool(d["championship_won"]),
+                     "by_round": [cum.get((r["id"], d["driver_id"])) if r["run"] else None for r in races]}
+                    for d in driver_standing_rows],
+        "constructors": [{"pos": c["position_number"], "pos_text": c["position_text"],
+                          "constructor": c["constructor_id"], "engine": c.get("engine_manufacturer_id"),
+                          "pts": _num(c["points"]), "champion": bool(c["championship_won"])}
+                         for c in constructor_standing_rows],
+    }
+
+
+def driver_payload(driver: dict, seasons: list[dict], totals: dict, results: list[dict]) -> dict:
+    return {"id": driver["id"], "name": driver["name"], "full_name": driver["full_name"],
+            "nationality": driver["nationality"], "born": str(driver["date_of_birth"]),
+            "died": str(driver["date_of_death"]) if driver.get("date_of_death") else None,
+            "titles": driver["total_championship_wins"], "totals": totals, "seasons": seasons, "results": results}
+
+
+def constructor_payload(constructor: dict, seasons: list[dict], totals: dict) -> dict:
+    return {"id": constructor["id"], "name": constructor["name"], "full_name": constructor["full_name"],
+            "nationality": constructor["nationality"], "titles": constructor["total_championship_wins"],
+            "totals": totals, "seasons": seasons}
+
+
+def circuit_payload(circuit: dict, races: list[dict], outline_from: dict | None) -> dict:
+    return {"id": circuit["id"], "name": circuit["name"], "place": circuit["place_name"],
+            "country": circuit["country"], "length": float(circuit["length"]), "turns": circuit["turns"],
+            "type": circuit["type"], "direction": circuit["direction"], "races": races, "outline": outline_from}
