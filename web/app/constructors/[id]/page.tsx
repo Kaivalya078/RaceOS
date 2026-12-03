@@ -22,7 +22,7 @@ export default async function ConstructorPage(props: PageProps<"/constructors/[i
   ];
   const years = c.seasons.map((s) => s.year);
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="constructors">
       <div className="hero hero-text"><div>
         <div className="crumb"><a href="/constructors/">Constructors</a> <b>/ {c.nationality}</b>{years.length > 0 && <> / {Math.min(...years)}–{Math.max(...years)}</>}</div>
         <h1>{c.name}</h1>

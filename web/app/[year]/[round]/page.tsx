@@ -37,7 +37,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
   if (r) {
     const head = getSummary(y, round, headlineSession(r));
     return (
-      <main className="wrap">
+      <main className="wrap" data-section="season">
         <Hero
           crumb={<><a href={`/${year}/`}>{year}</a> / Round {r.round} <b>/ {r.location}</b> / {fmtDate(r.date)}</>}
           name={r.name} story={head.story} circuit={head.circuit} location={r.location}
@@ -61,7 +61,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
   }
 
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="season">
       <div className="hero hero-text">
         <div>
           <div className="crumb"><a href={`/${year}/`}>{year}</a> / Round {race.round} <b>/ <a href={`/circuits/${race.circuit.id}/`}>{race.circuit.name}</a></b> / {fmtDate(race.date)}</div>

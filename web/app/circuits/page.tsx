@@ -7,7 +7,7 @@ export const metadata = pageMeta("Every Formula 1 circuit since 1950 – RaceOS"
 export default function CircuitsPage() {
   const rows = [...getCircuits()].sort((a, b) => (b.last ?? 0) - (a.last ?? 0) || a.name.localeCompare(b.name));
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="circuits">
       <div className="hero hero-text"><div>
         <div className="crumb">Circuits <b>/ {rows.length}</b> / newest first</div>
         <h1>Circuits</h1>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
-import SiteHeader from "@/components/SiteHeader";
+import SideNav from "@/components/SideNav";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], style: ["normal", "italic"], display: "swap" });
@@ -17,9 +17,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={archivo.className}>
       <body>
-        <SiteHeader />
-        {children}
-        <footer className="wrap foot">Timing data from FastF1. <a href="https://github.com/f1db/f1db">Historical data: F1DB (CC BY 4.0).</a> Not affiliated with Formula 1.</footer>
+        <SideNav />
+        <div className="page">
+          {children}
+          <footer className="wrap foot">Timing data from FastF1. <a href="https://github.com/f1db/f1db">Historical data: F1DB (CC BY 4.0).</a>{" "}
+            <a href="https://open-meteo.com/">Weather: Open-Meteo (CC BY 4.0).</a> Not affiliated with Formula 1.</footer>
+        </div>
       </body>
     </html>
   );

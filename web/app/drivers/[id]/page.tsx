@@ -36,7 +36,7 @@ export default async function DriverPage(props: PageProps<"/drivers/[id]">) {
     ["Poles", t.poles], ["Fastest laps", t.fastest_laps], ["Points", t.points],
   ];
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="drivers">
       <div className="hero hero-text"><div>
         <div className="crumb"><a href="/drivers/">Drivers</a> <b>/ {d.nationality}</b> / born {fmtDate(d.born)}{d.died && <>, died {fmtDate(d.died)}</>}</div>
         <h1>{d.name}</h1>

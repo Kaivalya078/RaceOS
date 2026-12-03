@@ -4,10 +4,11 @@ import path from "node:path";
 
 export type HCalendarRow = {
   round: number; slug: string; name: string; date: string; circuit: { id: string; name: string };
-  winner: string | null; run: boolean;
+  winner: string | null; run: boolean; cc: string | null; lat: number; lng: number; sprint: boolean;
+  sessions: { kind: string; start: string }[];
 };
 export type HStanding = {
-  pos: number | null; pos_text: string; driver: string; pts: number; champion: boolean; by_round: (number | null)[];
+  pos: number | null; pos_text: string; driver: string; pts: number; champion: boolean; team: string | null; by_round: (number | null)[];
   finishes: (string | null)[];
 };
 export type HConStanding = {
@@ -36,20 +37,20 @@ export type Totals = {
   entries: number; starts: number; wins: number; podiums: number; poles: number; fastest_laps: number; points: number;
 };
 export type HDriverRow = {
-  id: string; name: string; nat: string; from: number | null; to: number | null; starts: number; wins: number; titles: number;
+  id: string; name: string; nat: string; cc: string | null; from: number | null; to: number | null; starts: number; wins: number; titles: number;
 };
 export type HDriver = {
-  id: string; name: string; full_name: string; nationality: string; born: string; died: string | null; titles: number;
+  id: string; name: string; full_name: string; nationality: string; cc: string | null; born: string; died: string | null; titles: number;
   totals: Totals; seasons: { year: number; teams: string[]; pos: string | null; pts: number | null }[];
   results: { year: number; round: number; slug: string; pos: number | null; pos_text: string; constructor: string }[];
 };
 export type HConstructor = {
-  id: string; name: string; full_name: string; nationality: string; titles: number; totals: Totals;
+  id: string; name: string; full_name: string; nationality: string; cc: string | null; titles: number; totals: Totals;
   seasons: { year: number; engines: string[]; drivers: string[]; pos: string | null; pts: number | null }[];
 };
-export type HCircuitRow = { id: string; name: string; place: string; country: string; races: number; last: number | null };
+export type HCircuitRow = { id: string; name: string; place: string; country: string; cc: string | null; races: number; last: number | null };
 export type HCircuit = {
-  id: string; name: string; place: string; country: string; length: number; turns: number; type: string; direction: string;
+  id: string; name: string; place: string; country: string; cc: string | null; length: number; turns: number; type: string; direction: string;
   races: { year: number; round: number; slug: string; winner: string | null; run: boolean }[];
   outline: { year: number; slug: string; session: string } | null;
 };

@@ -6,12 +6,12 @@ export default function Home() {
   const seasons = [...getIndex().seasons].reverse();
   const latestSeason = seasons[0];
   const latest = latestSeason?.rounds[latestSeason.rounds.length - 1];
-  if (!latest) return <main className="wrap"><p className="lede">No sessions exported yet.</p></main>;
+  if (!latest) return <main className="wrap" data-section="live"><p className="lede">No sessions exported yet.</p></main>;
   const head = getSummary(latestSeason.year, latest.slug, headlineSession(latest));
   const [title, suffix] = splitEventName(latest.name);
 
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="live">
       <div className="hero">
         <div>
           <div className="crumb">Latest weekend <b>/ {latest.location}</b> / {fmtDate(latest.date)}</div>

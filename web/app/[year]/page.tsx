@@ -32,7 +32,7 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
   const decades = [...new Set(years.map((y) => Math.floor(y / 10) * 10))];
 
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="season">
       <div className="hero hero-text">
         <div>
           <div className="crumb">
@@ -108,7 +108,7 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
         </section>
       )}
       <section>
-        <h2>All seasons</h2>
+        <h2 id="seasons">All seasons</h2>
         <dl className="years">
           {decades.map((d) => (
             <div key={d}><dt>{d}s</dt><dd>{years.filter((y) => y >= d && y < d + 10).map((y) => (

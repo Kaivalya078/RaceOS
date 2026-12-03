@@ -25,7 +25,7 @@ export default async function ReplayPage(props: PageProps<"/[year]/[round]/[sess
   const drivers = order.map((d) => ({ code: d.code, name: d.name ?? d.code, color: d.color ?? "#8b8f94" }));
 
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="season">
       <Hero
         crumb={<>Round {r.round} <b>/ {r.location}</b> / {SESSION_LABEL[session]}, {fmtDate(s.date)}</>}
         name={s.name} story={s.story} circuit={s.circuit} location={r.location}

@@ -23,7 +23,7 @@ export default async function CircuitPage(props: PageProps<"/circuits/[id]">) {
     ["Direction", word(c.direction)], ["Races", held.length],
   ];
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="circuits">
       <div className={outline ? "hero" : "hero hero-text"}>
         <div>
           <div className="crumb"><a href="/circuits/">Circuits</a> <b>/ {c.place}</b> / {c.country}</div>
