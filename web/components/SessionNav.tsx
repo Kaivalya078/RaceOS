@@ -2,7 +2,7 @@ import { getRound, isQualiLike, SESSION_LABEL, type SessionSlug } from "@/lib/da
 
 export type View = "overview" | "replay" | "laps" | "strategy";
 const VIEWS: [View, string, string][] = [
-  ["overview", "Overview", ""], ["replay", "Compare laps", "replay/"], ["laps", "Lap times", "laps/"], ["strategy", "Strategy", "strategy/"],
+  ["overview", "Overview", ""], ["replay", "Replay", "replay/"], ["laps", "Lap times", "laps/"], ["strategy", "Strategy", "strategy/"],
 ];
 
 export default function SessionNav({ year, round, session, view }: {
