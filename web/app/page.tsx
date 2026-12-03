@@ -1,53 +1,73 @@
-import CircuitOutline from "@/components/CircuitOutline";
-import { getIndex, getSummary, headlineSession } from "@/lib/data";
-import { fmtDate, splitEventName } from "@/lib/format";
+import Flag from "@/components/Flag";
+import TeamBadge, { Stripe } from "@/components/TeamBadge";
+import Weekend, { type Podium, type WRound } from "@/components/Weekend";
+import { pageMeta } from "@/lib/data";
+import { ccOf, getRace, getSeason, getSeasons, nameOf } from "@/lib/history";
 
-export default function Home() {
-  const seasons = [...getIndex().seasons].reverse();
-  const latestSeason = seasons[0];
-  const latest = latestSeason?.rounds[latestSeason.rounds.length - 1];
-  if (!latest) return <main className="wrap" data-section="live"><p className="lede">No sessions exported yet.</p></main>;
-  const head = getSummary(latestSeason.year, latest.slug, headlineSession(latest));
-  const [title, suffix] = splitEventName(latest.name);
+export const metadata = pageMeta("RaceOS – Formula 1 live: next race, standings, Hopium",
+  "Countdown to the next Formula 1 weekend with session times in your timezone, the weather, and both championships.");
+
+const fmtPts = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+
+export default function Live() {
+  const year = getSeasons().at(-1)!.year;
+  const s = getSeason(year);
+  const rounds: WRound[] = s.calendar.filter((r) => !r.run && r.sessions.length).map((r) => ({
+    round: r.round, name: r.name, slug: r.slug, cc: r.cc, circuit: r.circuit.name, lat: r.lat, lng: r.lng, date: r.date,
+    sessions: r.sessions,
+  }));
+  const last = s.calendar.filter((r) => r.run).at(-1);
+  const podium: Podium | null = last ? {
+    round: last.round, name: last.name, slug: last.slug,
+    top: getRace(year, last.slug).results.slice(0, 3).map((x) => ({ id: x.driver, name: nameOf(x.driver), cc: ccOf(x.driver) })),
+  } : null;
 
   return (
     <main className="wrap" data-section="live">
-      <div className="hero">
-        <div>
-          <div className="crumb">Latest weekend <b>/ {latest.location}</b> / {fmtDate(latest.date)}</div>
-          <h1><a href={`/${latestSeason.year}/${latest.slug}/`}>{title}{suffix && <><br />{suffix}</>}</a></h1>
-          <p className="lede">{head.story}</p>
+      <h1 className="sr-only">RaceOS live</h1>
+      <div className="live">
+        <div className="live-col">
+          <Weekend year={year} rounds={rounds} podium={podium} />
         </div>
-        <figure className="trackbox">
-          <CircuitOutline circuit={head.circuit} />
-          <figcaption>{latest.location}, {(head.circuit.length / 1000).toFixed(3)} km</figcaption>
-        </figure>
-      </div>
-
-      {seasons.map((s) => (
-        <section key={s.year} id={`season-${s.year}`}>
-          <h2><a href={`/${s.year}/`}>{s.year} season</a></h2>
-          <table className="rounds">
-            <thead>
-              <tr><th className="n">Rd</th><th>Grand Prix</th><th className="hide-sm">Date</th><th>Winner</th></tr>
-            </thead>
-            <tbody>
-              {[...s.rounds].reverse().map((r) => {
-                const race = r.sessions.includes("race") ? getSummary(s.year, r.slug, "race") : null;
-                const winner = race?.results.find((x) => x.code === race.facts.winner);
-                return (
-                  <tr key={r.slug}>
-                    <td className="n">{r.round}</td>
-                    <td><a href={`/${s.year}/${r.slug}/`}>{r.name}</a></td>
-                    <td className="hide-sm mut">{fmtDate(r.date)}</td>
-                    <td>{winner?.name ?? <span className="mut">Not run yet</span>}</td>
+        <div className="live-col">
+          <div className="panel">
+            <div className="k">Drivers · {year}</div>
+            <table className="rounds mini">
+              <tbody>
+                {s.drivers.slice(0, 5).map((d) => (
+                  <tr key={d.driver}>
+                    <Stripe id={d.team} />
+                    <td className="n">{d.pos_text}</td>
+                    <td><Flag cc={ccOf(d.driver)} /><a href={`/drivers/${d.driver}/`}>{nameOf(d.driver)}</a>
+                      {d.champion && <span className="tag live-tag">Champion</span>}</td>
+                    <td className="hide-sm"><TeamBadge id={d.team} name={nameOf(d.team)} /></td>
+                    <td className="n pts">{fmtPts(d.pts)}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
-      ))}
+                ))}
+              </tbody>
+            </table>
+            <a className="more" href={`/${year}/`}>Full standings →</a>
+          </div>
+          <div className="panel">
+            <div className="k">Constructors · {year}</div>
+            <table className="rounds mini">
+              <tbody>
+                {s.constructors.slice(0, 5).map((c) => (
+                  <tr key={c.constructor}>
+                    <Stripe id={c.constructor} />
+                    <td className="n">{c.pos_text}</td>
+                    <td><TeamBadge id={c.constructor} name={nameOf(c.constructor)} />{" "}
+                      <a href={`/constructors/${c.constructor}/`}>{nameOf(c.constructor)}</a>
+                      {c.champion && <span className="tag live-tag">Champion</span>}</td>
+                    <td className="n pts">{fmtPts(c.pts)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <a className="more" href={`/${year}/`}>Full standings →</a>
+          </div>
+        </div>
+      </div>
     </main>
   );
 }
