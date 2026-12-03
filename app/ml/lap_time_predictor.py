@@ -1,11 +1,11 @@
 # app/ml/lap_time_predictor.py
 import os
 import pickle
-import numpy as np
-from xgboost import XGBRegressor
-from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import train_test_split
+
 from sklearn.metrics import mean_absolute_error
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from xgboost import XGBRegressor
 
 from app.ml.feature_engineering import (
     build_feature_matrix,
@@ -65,8 +65,10 @@ def train(session_id: int) -> dict:
     mae = mean_absolute_error(y_test, model.predict(X_test))
 
     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
-    with open(MODEL_PATH, "wb") as f: pickle.dump(model, f)
-    with open(SCALER_PATH, "wb") as f: pickle.dump(scaler, f)
+    with open(MODEL_PATH, "wb") as f:
+        pickle.dump(model, f)
+    with open(SCALER_PATH, "wb") as f:
+        pickle.dump(scaler, f)
 
     global _model, _scaler
     _model, _scaler = model, scaler

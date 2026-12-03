@@ -1,7 +1,9 @@
-from dotenv import load_dotenv
-load_dotenv()
 import os
+
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
+
+load_dotenv()
 
 engine = create_engine(os.getenv('SYNC_DATABASE_URL'))
 sql = open('app/db/analytics_views.sql').read()
@@ -19,4 +21,4 @@ with engine.connect() as conn:
     print(f"\nTotal pit stops for session 3: {len(rows)}")
     for r in rows:
         dur = f"{float(r.pit_duration):.2f}s" if r.pit_duration else "—"
-        print(f"  {r.driver_id:4s}  Lap {r.pit_lap:2d}  {dur:8s}  → {r.compound_after}  Stint {r.stint_number}")
+        print(f"  {r.driver_id:4s} Lap {r.pit_lap:2d}  {dur:8s} -> {r.compound_after} Stint {r.stint_number}")

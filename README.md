@@ -1,170 +1,86 @@
 # RaceOS
 
-RaceOS is a full-stack Formula 1 race analytics platform. It ingests race data with FastF1, stores normalized telemetry in PostgreSQL, exposes analytics through a FastAPI backend, and renders interactive React dashboards for lap pace, tyre degradation, sectors, pit stops, driver comparison, and ML-assisted predictions.
+RaceOS is a Formula 1 data site. Every session of the 2025 and 2026 seasons gets its own pages: a results
+overview with a one-sentence story generated from the data, lap times and sectors, tyre strategy, and a
+side-by-side replay of any two drivers' fastest laps.
 
-## Features
-
-- Best laps by driver, including sector splits and theoretical best lap.
-- Lap-by-lap race pace charts with rolling averages and driver filtering.
-- Head-to-head driver comparison across lap times, sectors, tyre age, and compounds.
-- Tyre degradation analysis by compound, stint, and driver.
-- Sector delta comparison across the field.
-- Pit stop timing and compound transition views.
-- ML endpoints for lap time prediction, strategy recommendation, and race outcome buckets.
-
-## Tech Stack
-
-| Area | Tools |
-| --- | --- |
-| Data ingestion | FastF1, pandas, NumPy |
-| Database | PostgreSQL, SQLAlchemy, Alembic |
-| API | FastAPI, Uvicorn, Pydantic |
-| ML | XGBoost, scikit-learn |
-| Frontend | React, TypeScript, Recharts, Axios |
-
-## Repository Structure
+The public site is fully static. Python ingests data with FastF1 into PostgreSQL, an export step writes the
+JSON the site reads, and Next.js builds every page ahead of time. Nothing runs on a server in production.
 
 ```text
-RaceOS/
-|-- app/
-|   |-- api/
-|   |   |-- main.py              # FastAPI app setup and router registration
-|   |   |-- deps.py              # Database session dependency
-|   |   `-- routers/             # API endpoints
-|   |-- db/
-|   |   `-- analytics_views.sql  # PostgreSQL analytics views
-|   |-- ingestion/
-|   |   `-- fastf1_loader.py     # FastF1 loading and database ingestion
-|   |-- ml/                      # Feature engineering and prediction models
-|   |-- models/                  # SQLAlchemy ORM models
-|   `-- database.py              # Async database engine/session setup
-|-- alembic/                     # Database migration environment
-|-- frontend/
-|   |-- public/                  # Static React assets
-|   |-- src/
-|   |   |-- pages/               # Dashboard tab views
-|   |   |-- hooks/               # React data hooks
-|   |   |-- api.ts               # Axios API client
-|   |   `-- App.tsx              # Main React shell
-|   |-- package.json
-|   `-- package-lock.json
-|-- notebooks/                   # Exploration notebooks
-|-- ingest.py                    # Ingest one race by year and round
-|-- ingest_season.py             # Ingest a full season
-|-- apply_views.py               # Apply analytics views manually
-|-- check_pits.py                # Pit stop inspection helper
-|-- requirements.txt             # Python dependencies
-`-- .env.example                 # Required environment variables
+FastF1 ──ingest──▶ PostgreSQL ──export──▶ web/public/data/*.json ──next build──▶ web/out/ ──▶ Vercel
 ```
 
-Generated folders such as `.venv/`, `cache/`, `frontend/node_modules/`, `frontend/build/`, `__pycache__/`, and trained ML model files are intentionally ignored by Git.
+## Pages
 
-## Prerequisites
-
-- Python 3.11+
-- Node.js 18+
-- PostgreSQL 16+
-
-## Environment
-
-Copy the example environment file and update it with your local PostgreSQL credentials.
-
-```bash
-cp .env.example .env
-```
-
-```env
-DATABASE_URL=postgresql+asyncpg://user:password@localhost:5432/raceos
-SYNC_DATABASE_URL=postgresql+psycopg2://user:password@localhost:5432/raceos
-```
-
-`DATABASE_URL` is used by the async application database layer. `SYNC_DATABASE_URL` is used by synchronous utilities, feature engineering, and ML workflows.
-
-## Backend Setup
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-On macOS or Linux, activate the environment with:
-
-```bash
-source .venv/bin/activate
-```
-
-Run migrations and apply analytics views:
-
-```bash
-alembic upgrade head
-psql -U postgres -d raceos -f app/db/analytics_views.sql
-```
-
-Start the API:
-
-```bash
-uvicorn app.api.main:app --reload
-```
-
-The API runs at `http://127.0.0.1:8000`, with Swagger docs at `http://127.0.0.1:8000/docs`.
-
-## Data Ingestion
-
-Ingest a single race:
-
-```bash
-python ingest.py 2024 1
-```
-
-Ingest a full season:
-
-```bash
-python ingest_season.py 2024
-```
-
-FastF1 downloads and caches timing data locally. First runs can take a while; later runs are much faster.
-
-## Frontend Setup
-
-```bash
-cd frontend
-npm install
-npm start
-```
-
-The React app runs at `http://localhost:3000` and expects the backend API to be available at `http://127.0.0.1:8000`.
-
-## API Overview
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/api/v1/sessions/` | List ingested sessions |
-| GET | `/api/v1/drivers/` | List drivers |
-| GET | `/api/v1/drivers/{driver_id}/summary` | Driver summary for a session |
-| GET | `/api/v1/laps/best?session_id=` | Best lap per driver |
-| GET | `/api/v1/laps/pace?session_id=` | Lap-by-lap race pace |
-| GET | `/api/v1/laps/compare?session_id=&driver_a=&driver_b=` | Compare two drivers |
-| GET | `/api/v1/laps/sectors?session_id=` | Sector comparison |
-| GET | `/api/v1/laps/tyres?session_id=` | Tyre degradation |
-| GET | `/api/v1/laps/pitstops?session_id=` | Pit stop analysis |
-| POST | `/api/v1/predictor/lap-time/train?session_id=` | Train the lap time model |
-| POST | `/api/v1/predictor/lap-time/predict` | Predict lap time |
-| POST | `/api/v1/predictor/strategy` | Recommend pit strategy |
-| POST | `/api/v1/predictor/race-outcome/train?session_id=` | Train race outcome model |
-| POST | `/api/v1/predictor/race-outcome/predict` | Predict race outcome buckets |
-
-## ML Models
-
-Trained model artifacts are not committed. They are regenerated locally from ingested data and ignored under `app/ml/models/`.
-
-| Model | Approach |
+| Route | What it shows |
 | --- | --- |
-| Lap Time Predictor | XGBoost regressor over engineered race-state features |
-| Strategy Predictor | Heuristic pit-window scorer using tyre degradation and pit loss |
-| Race Outcome Predictor | Gradient boosting classifier for finish-position 
-## Notes
+| `/` | Every round of each season |
+| `/<year>/<round>/` | Weekend hub: all sessions with their stories |
+| `/<year>/<round>/<session>/` | Results, running order (races), places gained and lost, key facts |
+| `…/laps/` | Lap time per lap, best laps and sectors, theoretical best, driver against driver |
+| `…/strategy/` | Tyre stints, pit stops (pit lane time) and tyre wear by compound (races and sprints; practice shows stints) |
+| `…/replay/` | Two fastest laps under a chase camera, with gap, minimap, speed and delta traces |
 
-- Race data is sourced through [FastF1](https://github.com/theOehrly/Fast-F1).
-- The main project notes live in `project_context.md`.
-- The frontend keeps a small README that points back to this root guide.
+## Repository
+
+```text
+app/
+  ingestion/fastf1_loader.py   FastF1 → Postgres (one weekend at a time, resumable)
+  export/                      Postgres → static JSON (stories, telemetry alignment)
+  models/, alembic/            Database schema and migrations
+  api/                         The older FastAPI backend, kept for local exploration (not used by the site)
+web/                           Next.js static site (app router, static export)
+  app/                         Routes
+  components/                  Charts, replay (canvas), layout pieces
+  lib/                         Data loading and pure analysis code, with vitest tests
+ingest.py, ingest_season.py    Ingest one weekend / a whole season
+export.py                      Write web/public/data
+tests/                         pytest
+```
+
+## Running it
+
+Requirements: Python 3.12, Node 22, Docker.
+
+```bash
+# 1. Database (Postgres 17 on port 5433) and Python deps
+docker run -d --name raceos-db -e POSTGRES_PASSWORD=... -p 5433:5432 postgres:17
+python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
+cp .env.example .env                       # set DATABASE_URL and SYNC_DATABASE_URL
+.venv/Scripts/alembic upgrade head
+
+# 2. F1 data. FastF1 needs an F1 TV login; the token lasts about four days.
+python -m fastf1 auth f1tv --authenticate
+.venv/Scripts/python ingest.py 2025 24       # one weekend (add a session slug and/or --force)
+.venv/Scripts/python ingest_season.py 2025   # a whole season; already-ingested sessions are skipped
+
+# 3. Export and build the site
+.venv/Scripts/python export.py --out web/public/data
+cd web && npm install && npm run build       # static site in web/out/
+npx serve out                                # preview locally
+```
+
+Ingest runs one session at a time with pauses between requests and the FastF1 cache on. If the F1 TV token
+expires mid-run, the script stops with a message; log in again and re-run it.
+
+## Checks
+
+```bash
+.venv/Scripts/pytest && .venv/Scripts/ruff check .
+cd web && npm run typecheck && npm test && npm run build
+```
+
+## Deploying
+
+The site is deployed as a prebuilt static output. The full data set is several thousand files, so upload it
+as one archive to stay within Vercel's daily upload limit:
+
+```bash
+cd web
+vercel build
+vercel deploy --prebuilt --archive=tgz          # preview
+vercel deploy --prebuilt --archive=tgz --prod   # production
+```
+
+Timing data comes from FastF1. RaceOS is not affiliated with Formula 1.

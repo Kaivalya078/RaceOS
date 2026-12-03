@@ -1,12 +1,13 @@
 # app/ml/race_outcome_predictor.py
 import os
 import pickle
+
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingClassifier
-from sklearn.preprocessing import LabelEncoder
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
 
 MODEL_PATH   = os.path.join(os.path.dirname(__file__), "models", "race_outcome_model.pkl")
 ENCODER_PATH = os.path.join(os.path.dirname(__file__), "models", "outcome_encoder.pkl")
@@ -56,9 +57,11 @@ def _build_features(standings: list[dict]) -> pd.DataFrame:
 def _load():
     global _model, _encoder
     if _model is None and os.path.exists(MODEL_PATH):
-        with open(MODEL_PATH, "rb") as f: _model = pickle.load(f)
+        with open(MODEL_PATH, "rb") as f:
+            _model = pickle.load(f)
     if _encoder is None and os.path.exists(ENCODER_PATH):
-        with open(ENCODER_PATH, "rb") as f: _encoder = pickle.load(f)
+        with open(ENCODER_PATH, "rb") as f:
+            _encoder = pickle.load(f)
 
 
 def train_outcome_model(historical_rows: list[dict]) -> dict:
@@ -84,8 +87,10 @@ def train_outcome_model(historical_rows: list[dict]) -> dict:
     acc = accuracy_score(y_test, model.predict(X_test))
 
     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
-    with open(MODEL_PATH, "wb") as f: pickle.dump(model, f)
-    with open(ENCODER_PATH, "wb") as f: pickle.dump(enc, f)
+    with open(MODEL_PATH, "wb") as f:
+        pickle.dump(model, f)
+    with open(ENCODER_PATH, "wb") as f:
+        pickle.dump(enc, f)
 
     global _model, _encoder
     _model, _encoder = model, enc

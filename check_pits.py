@@ -1,7 +1,10 @@
-from dotenv import load_dotenv
-load_dotenv()
 import os
+
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
+
+load_dotenv()
+
 engine = create_engine(os.getenv('SYNC_DATABASE_URL'))
 with engine.connect() as conn:
     # Check how postgres handles NaN in float comparison
@@ -9,7 +12,7 @@ with engine.connect() as conn:
         "SELECT driver_id, pit_lap, pit_duration, compound_after, stint_number "
         "FROM v_pit_stops WHERE session_id=3 ORDER BY pit_lap LIMIT 15"
     )).fetchall()
-    print(f"v_pit_stops rows for session 3:")
+    print("v_pit_stops rows for session 3:")
     for r in rows:
         print(dict(r._mapping))
     

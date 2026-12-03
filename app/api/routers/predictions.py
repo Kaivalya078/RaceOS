@@ -1,15 +1,17 @@
 # app/api/routers/predictions.py
 # pyrefly: ignore [missing-import]
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
-from sqlalchemy import text
 from typing import Optional
 
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
 from app.api.deps import get_db
-from app.ml.lap_time_predictor import predict_lap_time, train as train_lap_model
-from app.ml.strategy_predictor import predict_strategy
+from app.ml.lap_time_predictor import predict_lap_time
+from app.ml.lap_time_predictor import train as train_lap_model
 from app.ml.race_outcome_predictor import predict_race_outcome, train_outcome_model
+from app.ml.strategy_predictor import predict_strategy
 
 router = APIRouter(prefix="/predictor", tags=["predictions"])
 
@@ -62,7 +64,7 @@ def train_lap_time(session_id: int):
     try:
         return train_lap_model(session_id)
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
 
 
 @router.post("/lap-time/predict")
@@ -85,7 +87,7 @@ def lap_time_predict(req: LapTimePredictRequest):
             driver_enc=req.driver_enc,
         )
     except RuntimeError as e:
-        raise HTTPException(503, str(e))
+        raise HTTPException(503, str(e)) from e
 
 
 @router.post("/strategy")
@@ -136,7 +138,7 @@ def train_race_outcome(session_id: int, db: Session = Depends(get_db)):
     try:
         return train_outcome_model([dict(r._mapping) for r in rows])
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
 
 
 @router.post("/race-outcome/predict")
