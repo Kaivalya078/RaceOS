@@ -14,8 +14,8 @@ describe("finishTone", () => {
 import { matchDriver } from "./filter";
 import type { HDriverRow } from "./history";
 
-const kimi: HDriverRow = { id: "kimi-raikkonen", name: "Kimi Räikkönen", nat: "Finnish", from: 2001, to: 2021, starts: 349, wins: 21, titles: 1 };
-const row80s: HDriverRow = { id: "x", name: "X Y", nat: "British", from: 1978, to: 1982, starts: 10, wins: 0, titles: 0 };
+const kimi: HDriverRow = { id: "kimi-raikkonen", name: "Kimi Räikkönen", nat: "Finnish", cc: null, from: 2001, to: 2021, starts: 349, wins: 21, titles: 1 };
+const row80s: HDriverRow = { id: "x", name: "X Y", nat: "British", cc: null, from: 1978, to: 1982, starts: 10, wins: 0, titles: 0 };
 
 describe("matchDriver", () => {
   it("finds a name without its accents", () => {
