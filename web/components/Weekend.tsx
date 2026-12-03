@@ -82,7 +82,7 @@ function Weather({ r }: { r: WRound }) {
     if (!win.ok || !dates.length) return;
     const url = forecastUrl(r.lat, r.lng);
     fetch(url, { signal: AbortSignal.timeout(8000) })
-      .then(async (x) => (x.ok ? x.json() : Promise.reject(new Error(`HTTP ${x.status}: ${(await x.text()).slice(0, 120)}`))))
+      .then(async (x) => (x.ok ? x.json() : Promise.reject(new Error(`HTTP ${x.status}${x.headers.get("content-type")?.includes("json") ? `: ${(await x.text()).slice(0, 120)}` : ""}`))))
       .then((j) => { const d = parseForecast(j, dates); setDays(d.length ? d : { error: "no data for the race days" }); })
       .catch((e: Error) => { console.warn("Open-Meteo", e); setDays({ error: e.name === "TimeoutError" ? "timed out" : e.message }); });
   }, [r.lat, r.lng, win.ok, dates.join()]); // eslint-disable-line react-hooks/exhaustive-deps
