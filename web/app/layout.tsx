@@ -7,7 +7,7 @@ const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], style: ["normal", 
 
 // ponytail: confirm the Vercel project name in Task 13; OG image URLs are absolute from this
 export const metadata: Metadata = {
-  metadataBase: new URL("https://raceos.vercel.app"),
+  metadataBase: new URL("https://raceos-ten.vercel.app"),
   title: "RaceOS",
   description: "Formula 1 sessions, lap times, strategy and lap replays.",
   openGraph: { title: "RaceOS", description: "Formula 1 sessions, lap times, strategy and lap replays.", siteName: "RaceOS", type: "website" },
