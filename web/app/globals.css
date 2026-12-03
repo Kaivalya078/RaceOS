@@ -200,3 +200,8 @@ td.best { font-weight: 700; color: var(--paint); }
 .standings td.pod { color: var(--paint); font-weight: 700; }
 .standings td:not(.win):not(.pod) { color: #b9b5ac; }
 .standings td.mut { color: var(--gravel); font-size: 11px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); overflow-x: auto; margin-bottom: 6px; }
+.tabs button { background: none; border: 0; font: inherit; padding: 10px 14px 12px; color: var(--gravel); font-weight: 500; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.tabs button.on, .tabs button:hover { color: var(--paint); }
+.tag { margin-left: 8px; font-size: 11px; color: var(--tarmac); background: var(--gravel); padding: 1px 4px; border-radius: 2px; }
+.tabs { overflow-y: hidden; } .tabs .kerb-tab::after { bottom: 0; }

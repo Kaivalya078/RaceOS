@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
+import { historyRoundParams } from "./history";
 
 export type SessionSlug = "fp1" | "fp2" | "fp3" | "sq" | "sprint" | "q" | "race";
 
@@ -65,9 +66,19 @@ export const getSummary = (year: number, slug: string, s: SessionSlug): Summary 
 export const getLaps = (year: number, slug: string, s: SessionSlug): Laps =>
   read<Laps>(String(year), slug, s, "laps.json");
 
-/** Every (year, round) pair, for generateStaticParams. */
-export const roundParams = () =>
+/** Project 1's (year, round) pairs. */
+export const p1RoundParams = () =>
   getIndex().seasons.flatMap((s) => s.rounds.map((r) => ({ year: String(s.year), round: r.slug })));
+
+/** Every (year, round) pair, for generateStaticParams: every race since 1950 plus any Project 1 round. */
+export const roundParams = () => {
+  const seen = new Set<string>();
+  return [...historyRoundParams(), ...p1RoundParams()].filter((p) => !seen.has(`${p.year}/${p.round}`) && !!seen.add(`${p.year}/${p.round}`));
+};
+
+/** The Project 1 round, or undefined for history-only rounds. */
+export const findRound = (year: number, slug: string): RoundInfo | undefined =>
+  getIndex().seasons.find((s) => s.year === year)?.rounds.find((r) => r.slug === slug);
 
 /** The session that sums up a weekend: the race once it has run, else the latest session. */
 export const headlineSession = (r: RoundInfo): SessionSlug =>
