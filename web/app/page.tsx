@@ -27,7 +27,7 @@ export default function Home() {
 
       {seasons.map((s) => (
         <section key={s.year} id={`season-${s.year}`}>
-          <h2>{s.year} season</h2>
+          <h2><Link href={`/${s.year}/`}>{s.year} season</Link></h2>
           <table className="rounds">
             <thead>
               <tr><th className="n">Rd</th><th>Grand Prix</th><th className="hide-sm">Date</th><th>Winner</th></tr>

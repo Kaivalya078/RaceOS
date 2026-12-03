@@ -83,6 +83,19 @@ def test_season_payload_unrun_race_has_no_winner():
     assert p["drivers"][0]["by_round"] == [25, None]
 
 
+def test_season_payload_finishes_per_round_use_best_row_of_shared_drive():
+    races = [{"id": 10, "round": 1, "slug": "01-a", "name": "A", "date": "1955-01-16", "circuit_id": "a",
+              "circuit_name": "A", "winner": "x", "run": True},
+             {"id": 11, "round": 2, "slug": "02-b", "name": "B", "date": "1955-05-22", "circuit_id": "b",
+              "circuit_name": "B", "winner": "y", "run": True}]
+    drivers = [{"position_number": 1, "position_text": "1", "driver_id": "x", "points": 9,
+                "championship_won": True}]
+    finishes = [{"race_id": 10, "driver_id": "x", "position_number": 4, "position_text": "4"},
+                {"race_id": 10, "driver_id": "x", "position_number": 1, "position_text": "1"}]
+    p = season_payload(1955, races, drivers, [], [], finishes)
+    assert p["drivers"][0]["finishes"] == ["1", None]
+
+
 def test_circuit_payload_outline_only_when_given():
     c = {"id": "adelaide", "name": "Adelaide", "place_name": "Adelaide", "country": "Australia", "length": 3.78,
          "turns": 16, "type": "STREET", "direction": "CLOCKWISE"}

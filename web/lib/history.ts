@@ -1,0 +1,95 @@
+// Build-time only: reads the history JSON written by export.py into web/data/history (not deployed).
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+export type HCalendarRow = {
+  round: number; slug: string; name: string; date: string; circuit: { id: string; name: string };
+  winner: string | null; run: boolean;
+};
+export type HStanding = {
+  pos: number | null; pos_text: string; driver: string; pts: number; champion: boolean; by_round: (number | null)[];
+  finishes: (string | null)[];
+};
+export type HConStanding = {
+  pos: number | null; pos_text: string; constructor: string; engine: string | null; pts: number; champion: boolean;
+};
+export type HSeason = { year: number; calendar: HCalendarRow[]; drivers: HStanding[]; constructors: HConStanding[] };
+export type HSeasonRow = { year: number; races: number; champion: string | null };
+
+type Base = { pos: number | null; pos_text: string; driver: string; constructor: string | null; engine: string | null };
+export type HResult = Base & {
+  laps: number | null; time: string | null; gap: string | null; reason: string | null; pts: number | null;
+  grid: number | null; fl: boolean;
+};
+export type HQuali = Base & { time: string | null; q1: string | null; q2: string | null; q3: string | null; gap: string | null };
+export type HGrid = Base & { penalty: string | null };
+export type HPit = { driver: string; constructor: string | null; stop: number | null; lap: number | null; time: string | null };
+export type HPractice = Base & { time: string | null; gap: string | null; laps: number | null };
+export type HRace = {
+  name: string; year: number; round: number; date: string; slug: string; circuit: { id: string; name: string };
+  run: boolean; sessions: string[]; p1_codes?: Record<string, string>;
+  results: HResult[]; sprint: HResult[]; qualifying: HQuali[]; grid: HGrid[]; pit_stops: HPit[];
+  practice: Record<string, HPractice[]>;
+};
+
+export type Totals = {
+  entries: number; starts: number; wins: number; podiums: number; poles: number; fastest_laps: number; points: number;
+};
+export type HDriverRow = {
+  id: string; name: string; nat: string; from: number | null; to: number | null; starts: number; wins: number; titles: number;
+};
+export type HDriver = {
+  id: string; name: string; full_name: string; nationality: string; born: string; died: string | null; titles: number;
+  totals: Totals; seasons: { year: number; teams: string[]; pos: string | null; pts: number | null }[];
+  results: { year: number; round: number; slug: string; pos: number | null; pos_text: string; constructor: string }[];
+};
+export type HConstructor = {
+  id: string; name: string; full_name: string; nationality: string; titles: number; totals: Totals;
+  seasons: { year: number; engines: string[]; drivers: string[]; pos: string | null; pts: number | null }[];
+};
+export type HCircuitRow = { id: string; name: string; place: string; country: string; races: number; last: number | null };
+export type HCircuit = {
+  id: string; name: string; place: string; country: string; length: number; turns: number; type: string; direction: string;
+  races: { year: number; round: number; slug: string; winner: string | null; run: boolean }[];
+  outline: { year: number; slug: string; session: string } | null;
+};
+
+const ROOT = path.join(process.cwd(), "data", "history");
+const cache = new Map<string, unknown>();
+function read<T>(...parts: string[]): T {
+  const p = path.join(ROOT, ...parts);
+  if (!cache.has(p)) cache.set(p, JSON.parse(readFileSync(p, "utf-8")));
+  return cache.get(p) as T;
+}
+
+export const getSeasons = () => read<HSeasonRow[]>("seasons.json");
+export const getSeason = (year: number) => read<HSeason>("seasons", `${year}.json`);
+export const getRace = (year: number, slug: string) => read<HRace>("races", String(year), `${slug}.json`);
+export const getDrivers = () => read<HDriverRow[]>("drivers.json");
+export const getDriver = (id: string) => read<HDriver>("drivers", `${id}.json`);
+export const getConstructors = () => read<HDriverRow[]>("constructors.json");
+export const getConstructor = (id: string) => read<HConstructor>("constructors", `${id}.json`);
+export const getCircuits = () => read<HCircuitRow[]>("circuits.json");
+export const getCircuit = (id: string) => read<HCircuit>("circuits", `${id}.json`);
+
+let names: Map<string, string> | null = null;
+/** Display name for a driver, constructor or engine-maker id. Constructor names win over engine names
+ *  (same id, e.g. "ferrari"). */
+export function nameOf(id: string | null | undefined): string {
+  if (!id) return "";
+  names ??= new Map([...Object.entries(read<Record<string, string>>("engines.json")),
+    ...[...getDrivers(), ...getConstructors()].map((r) => [r.id, r.name] as [string, string])]);
+  return names.get(id) ?? id;
+}
+
+export const seasonParams = () => getSeasons().map((s) => ({ year: String(s.year) }));
+export const historyRoundParams = () =>
+  getSeasons().flatMap((s) => getSeason(s.year).calendar.map((r) => ({ year: String(s.year), round: r.slug })));
+
+/** Tone of a finishing-position cell: win, podium, a non-finish (DNF, DSQ, …) or plain. */
+export function finishTone(t: string | null): "win" | "pod" | "mut" | "" {
+  if (t == null) return "";
+  const n = Number(t);
+  if (!Number.isInteger(n)) return "mut";
+  return n === 1 ? "win" : n <= 3 ? "pod" : "";
+}

@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <SiteHeader />
         {children}
-        <footer className="wrap foot">Timing data from FastF1. Not affiliated with Formula 1.</footer>
+        <footer className="wrap foot">Timing data from FastF1. <a href="https://github.com/f1db/f1db">Historical data: F1DB (CC BY 4.0).</a> Not affiliated with Formula 1.</footer>
       </body>
     </html>
   );

@@ -103,6 +103,7 @@ td.n, th.n { text-align: right; }
 @media (max-width: 820px) {
   .wrap { padding: 0 18px; }
   .top .wrap { gap: 16px; }
+  .nav { gap: 14px; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
   .hero { grid-template-columns: 1fr; gap: 20px; padding-top: 28px; }
   h1 { font-size: 40px; }
   .lede { font-size: 17px; }
@@ -184,3 +185,18 @@ td.best { font-weight: 700; color: var(--paint); }
   .rp-cards { flex-direction: row; } .rp-card { flex: 1; min-width: 0; }
   .rp-mini canvas { width: 100%; height: 200px; }
 }
+
+/* history */
+.hero-text { grid-template-columns: 1fr; }
+.hero-text .lede a, .rounds a, .standings a { border-bottom: 1px solid var(--rule); }
+.hero-text .lede a:hover, .rounds a:hover, .standings a:hover { border-color: var(--paint); }
+.standings { border-collapse: collapse; font-size: 13px; margin-top: 14px; white-space: nowrap; }
+.standings th { color: var(--gravel); font-weight: 400; padding: 0 6px 8px; border-bottom: 1px solid var(--rule); text-align: left; }
+.standings td { padding: 6px; border-bottom: 1px solid #262a30; }
+.standings .n { text-align: right; min-width: 3ch; }
+.standings .sticky { position: sticky; left: 0; background: var(--tarmac); padding-right: 14px; }
+.standings tr:hover td { background: var(--pit); }
+.standings td.win { color: var(--tarmac); background: var(--paint); font-weight: 700; }
+.standings td.pod { color: var(--paint); font-weight: 700; }
+.standings td:not(.win):not(.pod) { color: #b9b5ac; }
+.standings td.mut { color: var(--gravel); font-size: 11px; }

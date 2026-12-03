@@ -86,7 +86,9 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
     years = sorted({r["year"] for r in races})
     season_rows = []
     for y in years:
-        s = season_payload(y, [r for r in races if r["year"] == y], sd[y], sc[y], rd[y])
+        yr = [r for r in races if r["year"] == y]
+        fins = [x for r in yr for x in data[r["id"]] if x["type"] == "RACE_RESULT"]
+        s = season_payload(y, yr, sd[y], sc[y], rd[y], fins)
         _write(out / "seasons" / f"{y}.json", s)
         champ = next((d["driver"] for d in s["drivers"] if d["champion"]), None)
         season_rows.append({"year": y, "races": len(s["calendar"]), "champion": champ})
@@ -151,6 +153,8 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
                           "from": min(yrs) if yrs else None, "to": max(yrs) if yrs else None,
                           "starts": totals["starts"], "wins": totals["wins"], "titles": c["total_championship_wins"]})
     _write(out / "constructors.json", con_index)
+    engine_names = _rows(e, "select id, name from f1db.engine_manufacturer")
+    _write(out / "engines.json", {r["id"]: r["name"] for r in engine_names})
 
     # circuits
     circ_index = []

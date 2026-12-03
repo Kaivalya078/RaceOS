@@ -110,11 +110,19 @@ def career_totals(rows: list[dict], dedupe: bool = True) -> dict:
 
 
 def season_payload(year: int, races: list[dict], driver_standing_rows: list[dict],
-                   constructor_standing_rows: list[dict], race_driver_standing_rows: list[dict]) -> dict:
-    """Calendar plus F1DB's own standings; by_round is each driver's cumulative points after each round (None for
-    rounds not run yet)."""
+                   constructor_standing_rows: list[dict], race_driver_standing_rows: list[dict],
+                   race_results: list[dict] | None = None) -> dict:
+    """Calendar plus F1DB's own standings. by_round: each driver's cumulative (net) points after each round, None for
+    rounds not run. finishes: the driver's result text per round (best row of a shared drive), None if absent."""
     races = sorted(races, key=lambda r: r["round"])
     cum = {(r["race_id"], r["driver_id"]): _num(r["points"]) for r in race_driver_standing_rows}
+    fin: dict = {}
+    for r in race_results or []:
+        k = (r["race_id"], r["driver_id"])
+        cur = fin.get(k)
+        rank = r["position_number"] if r["position_number"] is not None else 10**6
+        if cur is None or rank < cur[0]:
+            fin[k] = (rank, r["position_text"])
     return {
         "year": year,
         "calendar": [{"round": r["round"], "slug": r["slug"], "name": r["name"], "date": str(r["date"]),
@@ -122,7 +130,9 @@ def season_payload(year: int, races: list[dict], driver_standing_rows: list[dict
                       "run": r["run"]} for r in races],
         "drivers": [{"pos": d["position_number"], "pos_text": d["position_text"], "driver": d["driver_id"],
                      "pts": _num(d["points"]), "champion": bool(d["championship_won"]),
-                     "by_round": [cum.get((r["id"], d["driver_id"])) if r["run"] else None for r in races]}
+                     "by_round": [cum.get((r["id"], d["driver_id"])) if r["run"] else None for r in races],
+                     "finishes": [fin[(r["id"], d["driver_id"])][1] if (r["id"], d["driver_id"]) in fin else None
+                                  for r in races]}
                     for d in driver_standing_rows],
         "constructors": [{"pos": c["position_number"], "pos_text": c["position_text"],
                           "constructor": c["constructor_id"], "engine": c.get("engine_manufacturer_id"),
