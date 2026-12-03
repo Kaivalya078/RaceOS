@@ -29,6 +29,26 @@ def p1_driver_map(payload: dict, p1_codes: list[str], abbr: dict[str, str]) -> d
     return map_p1_drivers(entrants, sorted(set(p1_codes)))
 
 
+_SESSIONS = (("fp1", "free_practice_1"), ("fp2", "free_practice_2"), ("fp3", "free_practice_3"),
+             ("sq", "sprint_qualifying"), ("sprint", "sprint_race"), ("q", "qualifying"), ("race", None))
+
+
+def session_times(race: dict) -> list[dict]:
+    """Every session with both a date and a UTC time, in time order, as ISO strings ending in Z."""
+    out = []
+    for kind, col in _SESSIONS:
+        dk, tk = ("date", "time") if col is None else (f"{col}_date", f"{col}_time")
+        d, t = race.get(dk), race.get(tk)
+        if d and t:
+            out.append({"kind": kind, "start": f"{str(d)[:10]}T{str(t)[:5]}:00Z"})
+    return sorted(out, key=lambda x: x["start"])
+
+
+def alpha2(country: dict) -> str | None:
+    c = country.get("alpha2_code")
+    return c.lower() if c else None
+
+
 def _base(r: dict) -> dict:
     return {"pos": r.get("position_number"), "pos_text": r.get("position_text"), "driver": r["driver_id"],
             "constructor": r.get("constructor_id"), "engine": r.get("engine_manufacturer_id")}
@@ -126,6 +146,10 @@ def season_payload(year: int, races: list[dict], driver_standing_rows: list[dict
     races = sorted(races, key=lambda r: r["round"])
     cum = {(r["race_id"], r["driver_id"]): _num(r["points"]) for r in race_driver_standing_rows}
     fin: dict = {}
+    order = {r["id"]: r["round"] for r in races}
+    team: dict = {}
+    for r in sorted(race_results or [], key=lambda r: order.get(r["race_id"], 0)):
+        team[r["driver_id"]] = r.get("constructor_id")
     for r in race_results or []:
         k = (r["race_id"], r["driver_id"])
         cur = fin.get(k)
@@ -136,9 +160,11 @@ def season_payload(year: int, races: list[dict], driver_standing_rows: list[dict
         "year": year,
         "calendar": [{"round": r["round"], "slug": r["slug"], "name": r["name"], "date": str(r["date"]),
                       "circuit": {"id": r["circuit_id"], "name": r["circuit_name"]}, "winner": r["winner"],
-                      "run": r["run"]} for r in races],
+                      "run": r["run"], "cc": r.get("cc"), "lat": r.get("lat"), "lng": r.get("lng"),
+                      "sprint": bool(r.get("sprint")), "sessions": r.get("sessions", [])} for r in races],
         "drivers": [{"pos": d["position_number"], "pos_text": d["position_text"], "driver": d["driver_id"],
                      "pts": _num(d["points"]), "champion": bool(d["championship_won"]),
+                     "team": team.get(d["driver_id"]),
                      "by_round": [cum.get((r["id"], d["driver_id"])) if r["run"] else None for r in races],
                      "finishes": [fin[(r["id"], d["driver_id"])][1] if (r["id"], d["driver_id"]) in fin else None
                                   for r in races]}
@@ -152,18 +178,21 @@ def season_payload(year: int, races: list[dict], driver_standing_rows: list[dict
 
 def driver_payload(driver: dict, seasons: list[dict], totals: dict, results: list[dict]) -> dict:
     return {"id": driver["id"], "name": driver["name"], "full_name": driver["full_name"],
-            "nationality": driver["nationality"], "born": str(driver["date_of_birth"]),
+            "nationality": driver["nationality"], "cc": driver.get("cc"),
+            "born": str(driver["date_of_birth"]),
             "died": str(driver["date_of_death"]) if driver.get("date_of_death") else None,
             "titles": driver["total_championship_wins"], "totals": totals, "seasons": seasons, "results": results}
 
 
 def constructor_payload(constructor: dict, seasons: list[dict], totals: dict) -> dict:
     return {"id": constructor["id"], "name": constructor["name"], "full_name": constructor["full_name"],
-            "nationality": constructor["nationality"], "titles": constructor["total_championship_wins"],
+            "nationality": constructor["nationality"], "cc": constructor.get("cc"),
+            "titles": constructor["total_championship_wins"],
             "totals": totals, "seasons": seasons}
 
 
 def circuit_payload(circuit: dict, races: list[dict], outline_from: dict | None) -> dict:
     return {"id": circuit["id"], "name": circuit["name"], "place": circuit["place_name"],
-            "country": circuit["country"], "length": float(circuit["length"]), "turns": circuit["turns"],
+            "country": circuit["country"], "cc": circuit.get("cc"),
+            "length": float(circuit["length"]), "turns": circuit["turns"],
             "type": circuit["type"], "direction": circuit["direction"], "races": races, "outline": outline_from}

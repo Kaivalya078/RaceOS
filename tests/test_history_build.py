@@ -127,3 +127,34 @@ def test_p1_driver_map_skips_race_f1db_has_not_got_yet():
 def test_p1_driver_map_maps_run_race():
     payload = {"run": True, "results": [{"driver": "max-verstappen"}]}
     assert p1_driver_map(payload, ["VER"], {"max-verstappen": "VER"}) == {"VER": "max-verstappen"}
+
+
+from datetime import date  # noqa: E402
+
+from app.history.build import alpha2, session_times  # noqa: E402
+
+
+def test_session_times_orders_and_skips_missing():
+    race = {"free_practice_1_date": date(2026, 12, 4), "free_practice_1_time": "09:30",
+            "free_practice_2_date": date(2026, 12, 4), "free_practice_2_time": None,
+            "qualifying_date": date(2026, 12, 5), "qualifying_time": "14:00",
+            "date": date(2026, 12, 6), "time": "13:00", "sprint_race_date": None}
+    assert session_times(race) == [{"kind": "fp1", "start": "2026-12-04T09:30:00Z"},
+                                   {"kind": "q", "start": "2026-12-05T14:00:00Z"},
+                                   {"kind": "race", "start": "2026-12-06T13:00:00Z"}]
+
+
+def test_alpha2_lowercases_and_handles_missing():
+    assert alpha2({"alpha2_code": "AE"}) == "ae"
+    assert alpha2({"alpha2_code": None}) is None
+
+
+def test_season_payload_carries_team_per_driver():
+    races = [{"id": 10, "round": 1, "slug": "01-a", "name": "A", "date": "2026-03-01", "circuit_id": "a",
+              "circuit_name": "A", "winner": "x", "run": True},
+             {"id": 11, "round": 2, "slug": "02-b", "name": "B", "date": "2026-03-08", "circuit_id": "b",
+              "circuit_name": "B", "winner": "x", "run": True}]
+    drivers = [{"position_number": 1, "position_text": "1", "driver_id": "x", "points": 50, "championship_won": False}]
+    fins = [{"race_id": 11, "driver_id": "x", "position_number": 1, "position_text": "1", "constructor_id": "b"},
+            {"race_id": 10, "driver_id": "x", "position_number": 1, "position_text": "1", "constructor_id": "a"}]
+    assert season_payload(2026, races, drivers, [], [], fins)["drivers"][0]["team"] == "b"

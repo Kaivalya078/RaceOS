@@ -9,6 +9,7 @@ import pandas as pd
 
 from app.history import F1DB_VERSION
 from app.history.build import (
+    alpha2,
     career_totals,
     circuit_payload,
     constructor_payload,
@@ -17,6 +18,7 @@ from app.history.build import (
     race_payload,
     race_slug,
     season_payload,
+    session_times,
 )
 
 
@@ -45,7 +47,8 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
     """p1 maps (year, round) → {"slug", "sessions"} for rounds Project 1 has. Returns counts written per kind."""
     if out.exists():
         shutil.rmtree(out)
-    races = _rows(e, """select r.id, r.year, r.round, r.date, r.circuit_id, c.name circuit_name,
+    country = {c["id"]: c for c in _rows(e, "select id, name, demonym, alpha2_code from f1db.country")}
+    races = _rows(e, """select r.*, c.name circuit_name, c.latitude lat, c.longitude lng, c.country_id circuit_country,
                                g.full_name gp_full_name from f1db.race r
                         join f1db.grand_prix g on g.id = r.grand_prix_id join f1db.circuit c on c.id = r.circuit_id
                         order by r.year, r.round""")
@@ -74,6 +77,9 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
         race["winner"] = next((x["driver"] for x in payload["results"] if x["pos"] == 1), None)
         race["run"] = payload["run"]
         race["name"] = race["gp_full_name"]
+        race["cc"] = alpha2(country[race["circuit_country"]])
+        race["sprint"] = race.get("sprint_race_date") is not None
+        race["sessions"] = session_times(race)
         by_race[race["id"]] = race
         _write(out / "races" / str(race["year"]) / f"{race['slug']}.json", payload)
 
@@ -99,7 +105,6 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
     _write(out / "seasons.json", season_rows)
 
     # drivers
-    country = {c["id"]: c for c in _rows(e, "select id, name, demonym from f1db.country")}
     sed = _rows(e, "select distinct year, driver_id, constructor_id from f1db.season_entrant_driver "
                    "where not test_driver order by year")
     teams = defaultdict(lambda: defaultdict(list))
@@ -115,6 +120,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
     for d in _rows(e, "select * from f1db.driver order by last_name, first_name"):
         nat = country[d["nationality_country_id"]]
         d["nationality"] = nat["demonym"] or nat["name"]
+        d["cc"] = alpha2(nat)
         rows = results_by.get(d["id"], [])
         totals = {**career_totals(rows), "points": float(d["total_points"])}  # F1DB's: includes sprints
         seasons = [{"year": y, "teams": sorted(set(t)), "pos": standing.get((y, d["id"]), {}).get("position_text"),
@@ -125,7 +131,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
                      key=lambda x: (x["year"], x["round"]))
         _write(out / "drivers" / f"{d['id']}.json", driver_payload(d, seasons, totals, res))
         yrs = [s["year"] for s in seasons] or [x["year"] for x in res]
-        driver_index.append({"id": d["id"], "name": d["name"], "nat": d["nationality"],
+        driver_index.append({"id": d["id"], "name": d["name"], "nat": d["nationality"], "cc": d["cc"],
                              "from": min(yrs) if yrs else None, "to": max(yrs) if yrs else None,
                              "starts": totals["starts"], "wins": totals["wins"],
                              "titles": d["total_championship_wins"]})
@@ -147,6 +153,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
     con_index = []
     for c in _rows(e, "select * from f1db.constructor order by name"):
         c["nationality"] = country[c["country_id"]]["demonym"] or country[c["country_id"]]["name"]
+        c["cc"] = alpha2(country[c["country_id"]])
         # F1DB's points: constructors' championship rules (no pre-1958 or Indy points), sprints included
         totals = {**career_totals(con_rows.get(c["id"], []), dedupe=False), "points": float(c["total_points"])}
         seasons = [{"year": y, "engines": sorted(eng), "drivers": sorted(drivers_of[c["id"]][y]),
@@ -154,7 +161,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
                    for y, eng in sorted(engines[c["id"]].items())]
         _write(out / "constructors" / f"{c['id']}.json", constructor_payload(c, seasons, totals))
         yrs = [s["year"] for s in seasons]
-        con_index.append({"id": c["id"], "name": c["name"], "nat": c["nationality"],
+        con_index.append({"id": c["id"], "name": c["name"], "nat": c["nationality"], "cc": c["cc"],
                           "from": min(yrs) if yrs else None, "to": max(yrs) if yrs else None,
                           "starts": totals["starts"], "wins": totals["wins"], "titles": c["total_championship_wins"]})
     _write(out / "constructors.json", con_index)
@@ -165,6 +172,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
     circ_index = []
     for c in _rows(e, "select * from f1db.circuit order by name"):
         c["country"] = country[c["country_id"]]["name"]
+        c["cc"] = alpha2(country[c["country_id"]])
         held = [r for r in races if r["circuit_id"] == c["id"]]
         rows = [{"year": r["year"], "round": r["round"], "slug": r["slug"], "winner": r["winner"], "run": r["run"]}
                 for r in held]
@@ -176,6 +184,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
         _write(out / "circuits" / f"{c['id']}.json", circuit_payload(c, rows, outline))
         last = max((r["year"] for r in held if r["run"]), default=None)
         circ_index.append({"id": c["id"], "name": c["name"], "place": c["place_name"], "country": c["country"],
+                           "cc": c["cc"],
                            "races": sum(r["run"] for r in held), "last": last})
     _write(out / "circuits.json", circ_index)
 
