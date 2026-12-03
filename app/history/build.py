@@ -70,7 +70,7 @@ def race_payload(race: dict, rows: list[dict]) -> dict:
     return out
 
 
-_NOT_STARTED = {"DNS", "DNQ", "DNPQ", "EX"}
+_NOT_STARTED = {"DNS", "DNQ", "DNPQ", "DNP", "EX"}
 
 
 def _num(v) -> float:
@@ -78,29 +78,34 @@ def _num(v) -> float:
 
 
 def career_totals(rows: list[dict], dedupe: bool = True) -> dict:
-    """Totals from RACE_RESULT rows (other types are ignored). dedupe=True (drivers): a shared drive counts once, at
-    its best-placed row, with the points of all rows. dedupe=False (constructors): every car counts."""
+    """Totals from RACE_RESULT rows (other types are ignored), counted the way F1DB counts them
+    (tests/test_history_db.py checks every driver and constructor against F1DB's own totals).
+    dedupe=True (drivers): a shared drive counts once per race, at its best-placed row; a pole or fastest lap on any
+    of that race's rows counts. dedupe=False (constructors): one count per finishing position per race, so a
+    shared car is one result but two cars on the podium are two. Points always sum every row."""
     rows = [r for r in rows if r.get("type", "RACE_RESULT") == "RACE_RESULT"]
-    points = sum(_num(r.get("race_points")) for r in rows)
+    races = {r["race_id"] for r in rows}
     if dedupe:
         best: dict = {}
         for r in rows:
-            cur = best.get(r["race_id"])
-            key = r["position_number"] if r["position_number"] is not None else 10**6
-            if cur is None or key < (cur["position_number"] if cur["position_number"] is not None else 10**6):
-                best[r["race_id"]] = r
-        counted = list(best.values())
+            if r["position_number"] is not None and (
+                    best.get(r["race_id"]) is None or r["position_number"] < best[r["race_id"]]):
+                best[r["race_id"]] = r["position_number"]
+        placed = list(best.values())
     else:
-        counted = rows
-    pos = [r["position_number"] for r in counted]
+        placed = [p for _, p in {(r["race_id"], r["position_number"]) for r in rows if r["position_number"]}]
+
+    def flagged(f: str) -> int:
+        return len({r["race_id"] for r in rows if r.get(f)}) if dedupe else sum(bool(r.get(f)) for r in rows)
+
     return {
-        "entries": len({r["race_id"] for r in rows}),
+        "entries": len(races),
         "starts": len({r["race_id"] for r in rows if r["position_text"] not in _NOT_STARTED}),
-        "wins": sum(p == 1 for p in pos),
-        "podiums": sum(p is not None and p <= 3 for p in pos),
-        "poles": sum(bool(r.get("race_pole_position")) for r in counted),
-        "fastest_laps": sum(bool(r.get("race_fastest_lap")) for r in counted),
-        "points": round(points, 2),
+        "wins": sum(p == 1 for p in placed),
+        "podiums": sum(p <= 3 for p in placed),
+        "poles": flagged("race_pole_position"),
+        "fastest_laps": flagged("race_fastest_lap"),
+        "points": round(sum(_num(r.get("race_points")) for r in rows), 2),
     }
 
 

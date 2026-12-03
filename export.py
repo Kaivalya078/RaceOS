@@ -1,6 +1,6 @@
 """Export Postgres → compact JSON for the static site.
 
-Usage: python export.py [--out web/public/data]
+Usage: python export.py [--out web/public/data]   (history JSON goes to web/data/history; load F1DB first)
 """
 import json
 import math
@@ -23,6 +23,7 @@ from app.export.build import (
     reference_lap,
     story,
 )
+from app.history.export import export_history
 
 load_dotenv()
 
@@ -125,6 +126,10 @@ def main(out: Path) -> None:
         print(f"  {s['year']} {s['slug']} {info['slug']}")
     _write(out / "index.json", {"seasons": [
         {"year": y, "rounds": [r for _, r in sorted(v["rounds"].items())]} for y, v in sorted(seasons.items())]})
+    p1 = {(y, n): {"slug": r["slug"], "sessions": r["sessions"]}
+          for y, v in seasons.items() for n, r in v["rounds"].items()}
+    counts = export_history(e, out.parent.parent / "data" / "history", p1)
+    print("  history:", ", ".join(f"{k} {v}" for k, v in counts.items()))
 
 
 if __name__ == "__main__":

@@ -87,3 +87,17 @@ def test_circuit_payload_outline_only_when_given():
     c = {"id": "adelaide", "name": "Adelaide", "place_name": "Adelaide", "country": "Australia", "length": 3.78,
          "turns": 16, "type": "STREET", "direction": "CLOCKWISE"}
     assert circuit_payload(c, [], None)["outline"] is None
+
+
+def test_career_totals_pole_from_any_row_of_a_shared_drive():
+    t = career_totals([res(1, 1, 4), res(1, 5, 0, race_pole_position=True)])
+    assert t["poles"] == 1
+
+
+def test_career_totals_dnp_is_not_a_start():
+    assert career_totals([res(1, None, 0, "DNP")])["starts"] == 0
+
+
+def test_constructor_shared_car_counts_one_win_and_podium():
+    t = career_totals([res(1, 1, 4, driver_id="a"), res(1, 1, 4, driver_id="b"), res(1, 3, 2)], dedupe=False)
+    assert (t["wins"], t["podiums"]) == (1, 2)

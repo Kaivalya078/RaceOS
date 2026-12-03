@@ -1,0 +1,174 @@
+"""F1DB (schema f1db) → build-only JSON for the history pages (web/data/history)."""
+import json
+import math
+import shutil
+from collections import defaultdict
+from pathlib import Path
+
+import pandas as pd
+
+from app.history.build import (
+    career_totals,
+    circuit_payload,
+    constructor_payload,
+    driver_payload,
+    map_p1_drivers,
+    race_payload,
+    race_slug,
+    season_payload,
+)
+
+
+def _clean(v):
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return None
+    if hasattr(v, "item"):
+        return _clean(v.item())
+    if hasattr(v, "isoformat"):
+        return v.isoformat()
+    if type(v).__name__ == "Decimal":
+        return float(v)
+    return v
+
+
+def _write(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False, default=_clean), encoding="utf-8")
+
+
+def _rows(e, sql: str) -> list[dict]:
+    return [{k: _clean(v) for k, v in r.items()} for r in pd.read_sql(sql, e).to_dict("records")]
+
+
+def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, int]:
+    """p1 maps (year, round) → {"slug", "sessions"} for rounds Project 1 has. Returns counts written per kind."""
+    if out.exists():
+        shutil.rmtree(out)
+    races = _rows(e, """select r.id, r.year, r.round, r.date, r.circuit_id, c.name circuit_name,
+                               g.full_name gp_full_name from f1db.race r
+                        join f1db.grand_prix g on g.id = r.grand_prix_id join f1db.circuit c on c.id = r.circuit_id
+                        order by r.year, r.round""")
+    data = defaultdict(list)
+    for r in _rows(e, "select * from f1db.race_data"):
+        data[r["race_id"]].append(r)
+    abbr = {d["id"]: d["abbreviation"] for d in _rows(e, "select id, abbreviation from f1db.driver")}
+    p1_codes = defaultdict(list)
+    for r in _rows(e, """select s.year, s.round_number, x.driver_id from results x
+                         join sessions s on s.session_id = x.session_id where s.session_type = 'race'"""):
+        p1_codes[(r["year"], r["round_number"])].append(r["driver_id"])
+
+    by_race = {}
+    for race in races:
+        key = (race["year"], race["round"])
+        race["slug"] = race_slug(*key, race["gp_full_name"], {k: v["slug"] for k, v in p1.items()})
+        payload = race_payload(race, data[race["id"]])
+        payload["slug"] = race["slug"]
+        payload["sessions"] = p1.get(key, {}).get("sessions", [])
+        if key in p1 and p1_codes.get(key):
+            entrants = [{"driver_id": x["driver"], "abbreviation": abbr[x["driver"]]} for x in payload["results"]]
+            payload["p1_codes"] = map_p1_drivers(entrants, sorted(set(p1_codes[key])))
+        race["winner"] = next((x["driver"] for x in payload["results"] if x["pos"] == 1), None)
+        race["run"] = payload["run"]
+        race["name"] = race["gp_full_name"]
+        by_race[race["id"]] = race
+        _write(out / "races" / str(race["year"]) / f"{race['slug']}.json", payload)
+
+    # seasons
+    sd = defaultdict(list)
+    for r in _rows(e, "select * from f1db.season_driver_standing order by year, position_display_order"):
+        sd[r["year"]].append(r)
+    sc = defaultdict(list)
+    for r in _rows(e, "select * from f1db.season_constructor_standing order by year, position_display_order"):
+        sc[r["year"]].append(r)
+    rd = defaultdict(list)
+    for r in _rows(e, "select race_id, driver_id, points from f1db.race_driver_standing"):
+        rd[by_race[r["race_id"]]["year"]].append(r)
+    years = sorted({r["year"] for r in races})
+    season_rows = []
+    for y in years:
+        s = season_payload(y, [r for r in races if r["year"] == y], sd[y], sc[y], rd[y])
+        _write(out / "seasons" / f"{y}.json", s)
+        champ = next((d["driver"] for d in s["drivers"] if d["champion"]), None)
+        season_rows.append({"year": y, "races": len(s["calendar"]), "champion": champ})
+    _write(out / "seasons.json", season_rows)
+
+    # drivers
+    country = {c["id"]: c for c in _rows(e, "select id, name, demonym from f1db.country")}
+    sed = _rows(e, "select distinct year, driver_id, constructor_id from f1db.season_entrant_driver "
+                   "where not test_driver order by year")
+    teams = defaultdict(lambda: defaultdict(list))
+    for r in sed:
+        teams[r["driver_id"]][r["year"]].append(r["constructor_id"])
+    standing = {(r["year"], r["driver_id"]): r for y in sd for r in sd[y]}
+    results_by = defaultdict(list)
+    for rows in data.values():
+        for r in rows:
+            if r["type"] == "RACE_RESULT":
+                results_by[r["driver_id"]].append(r)
+    driver_index = []
+    for d in _rows(e, "select * from f1db.driver order by last_name, first_name"):
+        nat = country[d["nationality_country_id"]]
+        d["nationality"] = nat["demonym"] or nat["name"]
+        rows = results_by.get(d["id"], [])
+        totals = career_totals(rows)
+        seasons = [{"year": y, "teams": sorted(set(t)), "pos": standing.get((y, d["id"]), {}).get("position_text"),
+                    "pts": standing.get((y, d["id"]), {}).get("points")} for y, t in sorted(teams[d["id"]].items())]
+        res = sorted(({"year": by_race[r["race_id"]]["year"], "round": by_race[r["race_id"]]["round"],
+                       "slug": by_race[r["race_id"]]["slug"], "pos": r["position_number"],
+                       "pos_text": r["position_text"], "constructor": r["constructor_id"]} for r in rows),
+                     key=lambda x: (x["year"], x["round"]))
+        _write(out / "drivers" / f"{d['id']}.json", driver_payload(d, seasons, totals, res))
+        yrs = [s["year"] for s in seasons] or [x["year"] for x in res]
+        driver_index.append({"id": d["id"], "name": d["name"], "nat": d["nationality"],
+                             "from": min(yrs) if yrs else None, "to": max(yrs) if yrs else None,
+                             "starts": totals["starts"], "wins": totals["wins"],
+                             "titles": d["total_championship_wins"]})
+    _write(out / "drivers.json", driver_index)
+
+    # constructors
+    cs = {(r["year"], r["constructor_id"]): r for y in sc for r in sc[y]}
+    engines = defaultdict(lambda: defaultdict(set))
+    for r in _rows(e, "select year, constructor_id, engine_manufacturer_id from f1db.season_entrant_engine"):
+        engines[r["constructor_id"]][r["year"]].add(r["engine_manufacturer_id"])
+    drivers_of = defaultdict(lambda: defaultdict(set))
+    for r in sed:
+        drivers_of[r["constructor_id"]][r["year"]].add(r["driver_id"])
+    con_rows = defaultdict(list)
+    for rows in data.values():
+        for r in rows:
+            if r["type"] == "RACE_RESULT":
+                con_rows[r["constructor_id"]].append(r)
+    con_index = []
+    for c in _rows(e, "select * from f1db.constructor order by name"):
+        c["nationality"] = country[c["country_id"]]["demonym"] or country[c["country_id"]]["name"]
+        totals = career_totals(con_rows.get(c["id"], []), dedupe=False)
+        seasons = [{"year": y, "engines": sorted(eng), "drivers": sorted(drivers_of[c["id"]][y]),
+                    "pos": cs.get((y, c["id"]), {}).get("position_text"), "pts": cs.get((y, c["id"]), {}).get("points")}
+                   for y, eng in sorted(engines[c["id"]].items())]
+        _write(out / "constructors" / f"{c['id']}.json", constructor_payload(c, seasons, totals))
+        yrs = [s["year"] for s in seasons]
+        con_index.append({"id": c["id"], "name": c["name"], "nat": c["nationality"],
+                          "from": min(yrs) if yrs else None, "to": max(yrs) if yrs else None,
+                          "starts": totals["starts"], "wins": totals["wins"], "titles": c["total_championship_wins"]})
+    _write(out / "constructors.json", con_index)
+
+    # circuits
+    circ_index = []
+    for c in _rows(e, "select * from f1db.circuit order by name"):
+        c["country"] = country[c["country_id"]]["name"]
+        held = [r for r in races if r["circuit_id"] == c["id"]]
+        rows = [{"year": r["year"], "round": r["round"], "slug": r["slug"], "winner": r["winner"], "run": r["run"]}
+                for r in held]
+        newest_p1 = next(((r["year"], r["round"]) for r in reversed(held) if (r["year"], r["round"]) in p1), None)
+        outline = None
+        if newest_p1:
+            info = p1[newest_p1]
+            outline = {"year": newest_p1[0], "slug": info["slug"], "session": info["sessions"][-1]}
+        _write(out / "circuits" / f"{c['id']}.json", circuit_payload(c, rows, outline))
+        last = max((r["year"] for r in held if r["run"]), default=None)
+        circ_index.append({"id": c["id"], "name": c["name"], "place": c["place_name"], "country": c["country"],
+                           "races": sum(r["run"] for r in held), "last": last})
+    _write(out / "circuits.json", circ_index)
+
+    return {"races": len(races), "seasons": len(years), "drivers": len(driver_index),
+            "constructors": len(con_index), "circuits": len(circ_index)}
