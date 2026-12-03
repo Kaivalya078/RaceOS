@@ -11,6 +11,12 @@ const History = ({ latest }: { latest: number | undefined }) => (
     <a href="/constructors/" data-s="constructors">Constructors</a>
     <a href="/circuits/" data-s="circuits">Circuits</a>
     <a href={`/${latest}/#seasons`} data-s="seasons">All seasons</a>
+    <div className="group">Stats</div>
+    <a href="/records/" data-s="records">Records</a>
+    <a href="/stats/" data-s="stats">Leaderboards</a>
+    <a href="/trends/" data-s="trends">Trends</a>
+    <a href="/nations/" data-s="nations">Nations</a>
+    <a href="/on-this-day/" data-s="onthisday">On this day</a>
   </>
 );
 
