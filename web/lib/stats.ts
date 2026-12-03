@@ -35,3 +35,6 @@ export function fmtValue(v: number, kind: Kind): string {
   if (kind === "grid") return `P${v}`;
   return v.toLocaleString("en-GB");
 }
+
+/** "MM-DD" of a date in the visitor's own timezone (On this day). */
+export const dayKey = (d: Date) => `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

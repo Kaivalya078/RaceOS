@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Flag from "@/components/Flag";
+import { dayKey } from "@/lib/stats";
 
 type Ev = [string, number, "race" | "born" | "win1" | "title", ...string[]];
 type Data = { e: Ev[]; names: Record<string, [string, string | null]> };
 const noop = () => () => {};
-const todayKey = () => new Date().toISOString().slice(5, 10);
+const todayKey = () => dayKey(new Date());
 
 /** Races, birthdays, first wins and title deciders on one calendar day; opens on the visitor's today. */
 export default function OnThisDay() {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, fmtValue, type Line } from "./stats";
+import { aggregate, dayKey, fmtValue, type Line } from "./stats";
 
 const L: Line[] = [
   [2020, "ham", 17, 11, 14, 10, 6, 347, 1], [2021, "ham", 22, 8, 17, 5, 6, 387.5, 0],
@@ -27,5 +27,11 @@ describe("fmtValue", () => {
     expect(fmtValue(47.1, "pct")).toBe("47.1%");
     expect(fmtValue(22, "grid")).toBe("P22");
     expect(fmtValue(5293.5, "count")).toBe("5,293.5");
+  });
+});
+
+describe("dayKey", () => {
+  it("uses the visitor's own calendar day, not UTC's", () => {
+    expect(dayKey(new Date(2026, 11, 4, 0, 30))).toBe("12-04"); // 00:30 local is still 3 Dec in UTC east of London
   });
 });
