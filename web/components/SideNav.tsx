@@ -6,6 +6,7 @@ const History = ({ latest }: { latest: number | undefined }) => (
     <a href={`/${latest}/`} data-s="season">Season</a>
     <a href="/hopium/" data-s="hopium">Hopium</a>
     <a href="/compare/" data-s="compare">Compare laps</a>
+    <a href="/predictor/" data-s="predictor">Predictor</a>
     <div className="group">History</div>
     <a href="/drivers/" data-s="drivers">Drivers</a>
     <a href="/constructors/" data-s="constructors">Constructors</a>

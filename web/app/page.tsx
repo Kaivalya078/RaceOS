@@ -2,7 +2,7 @@ import Flag from "@/components/Flag";
 import TeamBadge, { Stripe } from "@/components/TeamBadge";
 import Weekend, { type Podium, type WRound } from "@/components/Weekend";
 import { pageMeta } from "@/lib/data";
-import { ccOf, getRace, getSeason, getSeasons, nameOf, type HSeason } from "@/lib/history";
+import { ccOf, getPrediction, getPredictor, getRace, getSeason, getSeasons, nameOf, type HSeason } from "@/lib/history";
 import { liveBattles, maxLeft, ranges } from "@/lib/hopium";
 
 export const metadata = pageMeta("RaceOS – Formula 1 live: next race, standings, Hopium",
@@ -44,12 +44,24 @@ export default function Live() {
   } : null;
 
   const hope = teaser(s);
+  const nx = getPredictor().next;
+  const pred = nx ? getPrediction(nx.year, nx.slug) : null;
   return (
     <main className="wrap" data-section="live">
       <h1 className="sr-only">RaceOS live</h1>
       <div className="live">
         <div className="live-col">
           <Weekend year={year} rounds={rounds} podium={podium} />
+          {nx && pred && (
+            <div className="panel next-pred">
+              <div className="k">Prediction · {nx.name}</div>
+              <ol>{pred.rows.slice(0, 10).map((r) => (
+                <li key={r.driver}><Flag cc={ccOf(r.driver)} /><a href={`/drivers/${r.driver}/`}>{nameOf(r.driver)}</a>
+                  <span className="mut"> · podium {Math.round(r.p_podium * 100)}%</span></li>
+              ))}</ol>
+              <a className="more" href={`/${nx.year}/${nx.slug}/#prediction`}>Full prediction →</a>
+            </div>
+          )}
           {hope && (
             <a className="panel hope" href={`/hopium/#${hope.anchor}`}>
               <div className="k">Hopium</div>

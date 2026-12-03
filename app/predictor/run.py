@@ -47,7 +47,11 @@ def next_race_rows(e) -> tuple[dict | None, list[dict]]:
     if not race:
         return None, []
     quali = _rows(e, f"""
-        select x.driver_id code, x.position, least(x.q1_s, x.q2_s, x.q3_s) best_s from results x
+        select x.driver_id code, x.position,
+               coalesce(least(x.q1_s, x.q2_s, x.q3_s),  -- some sessions lack Q times: fastest lap instead
+                        (select min(l.lap_time) from laps l where l.session_id = s.session_id
+                                                             and l.driver_id = x.driver_id)) best_s
+        from results x
         join sessions s on s.session_id = x.session_id
         where s.year = {race['year']} and s.round_number = {race['round']} and s.session_type = 'q'""")
     if not quali:

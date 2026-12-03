@@ -3,7 +3,7 @@ import Hero from "@/components/Hero";
 import RaceTabs from "@/components/RaceTabs";
 import { findRound, getSummary, headlineSession, pageMeta, roundParams, SESSION_LABEL } from "@/lib/data";
 import { fmtDate, splitEventName } from "@/lib/format";
-import { getRace, ccOf, nameOf, type HRace } from "@/lib/history";
+import { getPrediction, getRace, ccOf, nameOf, type HPrediction, type HRace } from "@/lib/history";
 
 export const dynamicParams = false;
 export const generateStaticParams = roundParams;
@@ -14,13 +14,14 @@ function winnerLine(race: HRace): string {
 }
 
 /** Names for every driver and constructor the race tables show (resolved at build time). */
-function namesFor(race: HRace): Record<string, string> {
+function namesFor(race: HRace, p?: HPrediction | null): Record<string, string> {
   const ids = [race.results, race.sprint, race.qualifying, race.grid, race.pit_stops, ...Object.values(race.practice)]
-    .flat().flatMap((r) => [r.driver, r.constructor]).filter((x): x is string => !!x);
+    .flat().flatMap((r) => [r.driver, r.constructor]).filter((x): x is string => !!x)
+    .concat((p?.rows ?? []).flatMap((r) => [r.driver, r.team]));
   return Object.fromEntries([...new Set(ids)].map((id) => [id, nameOf(id)]));
 }
-const flagsFor = (race: HRace): Record<string, string | null> =>
-  Object.fromEntries(Object.keys(namesFor(race)).map((id) => [id, ccOf(id)]));
+const flagsFor = (race: HRace, p?: HPrediction | null): Record<string, string | null> =>
+  Object.fromEntries(Object.keys(namesFor(race, p)).map((id) => [id, ccOf(id)]));
 
 export async function generateMetadata(props: PageProps<"/[year]/[round]">): Promise<Metadata> {
   const { year, round } = await props.params;
@@ -35,6 +36,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
   const y = Number(year);
   const r = findRound(y, round);
   const race = getRace(y, round);
+  const pred = getPrediction(y, round);
 
   if (r) {
     const head = getSummary(y, round, headlineSession(r));
@@ -57,7 +59,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
             ))}
           </ul>
         </section>
-        <RaceTabs race={race} names={namesFor(race)} flags={flagsFor(race)} />
+        <RaceTabs race={race} names={namesFor(race, pred)} flags={flagsFor(race, pred)} prediction={pred} />
       </main>
     );
   }
@@ -71,7 +73,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
           <p className="lede">{race.run ? winnerLine(race) : "Not run yet."}</p>
         </div>
       </div>
-      <RaceTabs race={race} names={namesFor(race)} flags={flagsFor(race)} />
+      <RaceTabs race={race} names={namesFor(race, pred)} flags={flagsFor(race, pred)} prediction={pred} />
     </main>
   );
 }

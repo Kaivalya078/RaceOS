@@ -1,6 +1,7 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
-import type { HRace } from "@/lib/history";
+import type { HPrediction, HRace } from "@/lib/history";
+import PredictionTable from "@/components/PredictionTable";
 import Flag from "@/components/Flag";
 import TeamBadge, { Stripe } from "@/components/TeamBadge";
 
@@ -11,8 +12,8 @@ const onHash = (cb: () => void) => { addEventListener("hashchange", cb); return 
 
 /** Results · Sprint · Qualifying · Grid · Pit stops · Practice, each shown only when F1DB has rows for it.
  *  The open tab is mirrored in the URL hash (#qualifying) so a link can open it. */
-export default function RaceTabs({ race, names, flags }: {
-  race: HRace; names: Record<string, string>; flags: Record<string, string | null>;
+export default function RaceTabs({ race, names, flags, prediction }: {
+  race: HRace; names: Record<string, string>; flags: Record<string, string | null>; prediction?: HPrediction | null;
 }) {
   const tabs: Tab[] = [
     race.results.length ? { id: "results", label: "Results" } : null,
@@ -21,6 +22,7 @@ export default function RaceTabs({ race, names, flags }: {
     race.grid.length ? { id: "grid", label: "Grid" } : null,
     race.pit_stops.length ? { id: "pit-stops", label: "Pit stops" } : null,
     ...Object.keys(race.practice).sort().map((k) => ({ id: k, label: PRACTICE_LABEL[k] ?? k })),
+    prediction ? { id: "prediction", label: "Prediction" } : null,
   ].filter((t): t is Tab => t !== null);
   const hash = useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
   const [picked, setPicked] = useState<string | null>(null);
@@ -59,6 +61,7 @@ export default function RaceTabs({ race, names, flags }: {
             ))}</tbody>
           </table>
         )}
+        {open === "prediction" && prediction && <PredictionTable p={prediction} names={names} flags={flags} />}
         {open === "qualifying" && (
           <table className="rounds">
             <thead><tr><th aria-hidden /><th className="n">Pos</th><th>Driver</th><th className="hide-sm">Constructor</th>

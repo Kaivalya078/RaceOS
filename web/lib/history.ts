@@ -1,6 +1,6 @@
 // Build-time only: reads the history JSON written by export.py into web/data/history (not deployed).
 import type { Kind } from "@/lib/stats";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 export type HCalendarRow = {
@@ -102,6 +102,19 @@ export type HEngine = { id: string; name: string; cc: string | null; years: { ye
 export const getEngines = () => read<HEngineRow[]>("engine-index.json");
 export const getEngine = (id: string) => read<HEngine>("engines", `${id}.json`);
 export const engineParams = () => getEngines().map((e) => ({ id: e.id }));
+
+// Project 3 predictor (build-only, app/predictor/run.py)
+export type Metrics = { winner: number; podium: number; mae: number; rho: number };
+export type HPrediction = { race: RaceRef; rows: { driver: string; team: string; grid: number; qpos: number | null;
+  pred: number; p_podium: number; p_points: number; actual: number | null }[];
+  metrics?: { model: Metrics; grid: Metrics; quali: Metrics } };
+export type HPredictor = { trained_from: number; years: number[]; races: (RaceRef & { date: string; metrics: NonNullable<HPrediction["metrics"]> })[];
+  summary: { model: Metrics; grid: Metrics; quali: Metrics }; importance: [string, number][]; next: RaceRef | null };
+export const getPredictor = () => read<HPredictor>("predictor.json");
+export function getPrediction(year: number, slug: string): HPrediction | null {
+  return existsSync(path.join(ROOT, "predictions", String(year), `${slug}.json`))
+    ? read<HPrediction>("predictions", String(year), `${slug}.json`) : null;
+}
 
 let names: Map<string, string> | null = null;
 /** Display name for a driver, constructor or engine-maker id. Constructor names win over engine names
