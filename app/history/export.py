@@ -22,6 +22,7 @@ from app.history.build import (
 )
 from app.history.compare import circuit_cards, driver_rows, engine_payloads, teammate_graph
 from app.history.stats import nations, on_this_day, records, season_lines, trends
+from app.predictor.run import export_predictions
 
 
 def _clean(v):
@@ -195,6 +196,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict], public: Path |
 
     _export_stats(e, out, public, races, data, by_race, sd, sc, country, season_rows)
     _export_compare(e, out, public, data, by_race, sc, country, season_rows)
+    export_predictions(e, out, by_race)
 
     return {"races": len(races), "seasons": len(years), "drivers": len(driver_index),
             "constructors": len(con_index), "circuits": len(circ_index)}
