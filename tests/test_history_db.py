@@ -114,7 +114,8 @@ def test_predictor_backtests_every_run_2026_race():
 
     p = json.loads(Path("web/data/history/predictor.json").read_text(encoding="utf-8"))
     with E.connect() as c:
-        run = c.execute(text("select count(distinct race_id) from f1db.race_data d join f1db.race r on r.id = d.race_id "
+        run = c.execute(text("select count(distinct race_id) from f1db.race_data d "
+                             "join f1db.race r on r.id = d.race_id "
                              "where r.year = 2026 and d.type = 'RACE_RESULT'")).scalar()
     assert sum(r["year"] == 2026 for r in p["races"]) == run
     assert all(isinstance(v, float) and not math.isnan(v) for s in p["summary"].values() for v in s.values())
