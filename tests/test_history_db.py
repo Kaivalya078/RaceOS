@@ -68,3 +68,26 @@ def test_exported_career_points_match_f1db():
             if abs(got - float(pts)) > 0.001:
                 bad.append((id_, got, float(pts)))
     assert bad[:10] == []
+
+
+def test_leaderboard_lines_sum_to_f1db_career_totals():
+    """Every driver's and team's season lines in leaders.json add up to F1DB's wins, poles, titles and
+    championship points."""
+    import json
+    from collections import Counter
+    from pathlib import Path
+
+    lines = json.loads(Path("web/public/data/history/leaders.json").read_text(encoding="utf-8"))
+    for key, table in (("d", "driver"), ("c", "constructor")):
+        got = Counter()
+        for _y, i, _s, wins, _p, poles, _fl, pts, title in lines[key]:
+            got[(i, "pts")] += pts
+            got[(i, "w")] += wins
+            got[(i, "p")] += poles
+            got[(i, "t")] += title
+        with E.connect() as c:
+            want = c.execute(text(f"select id, total_race_wins, total_pole_positions, total_championship_wins, "
+                                  f"total_championship_points from f1db.{table}")).all()
+        bad = [(i, w, p, t, pts) for i, w, p, t, pts in want
+               if (got[(i, "w")], got[(i, "p")], got[(i, "t")], round(got[(i, "pts")], 2)) != (w, p, t, float(pts))]
+        assert bad[:5] == []
