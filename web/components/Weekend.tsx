@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Flag from "@/components/Flag";
-import { forecastWindow, nextSession, parseForecast, SESSION_LABEL, weatherWord, type Day, type Sess } from "@/lib/live";
+import { dayLabel, forecastUrl, forecastWindow, nextSession, parseForecast, seasonState, SESSION_LABEL, weatherWord, type Day, type Sess }
+  from "@/lib/live";
 
 export type WRound = { round: number; name: string; slug: string; cc: string | null; circuit: string; lat: number; lng: number;
   date: string; sessions: Sess[] };
@@ -26,10 +27,15 @@ const utc = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFor
 export default function Weekend({ year, rounds, podium }: { year: number; rounds: WRound[]; podium: Podium | null }) {
   const t = useNow();
   const next = t == null ? null : nextSession(rounds, new Date(t));
-  if (t != null && !next) return <OffSeason year={year} podium={podium} />;
+  if (t != null && !next) {
+    return seasonState(rounds, new Date(t)) === "awaiting-results"
+      ? <OffSeason year={year} podium={null} pending /> : <OffSeason year={year} podium={podium} />;
+  }
   const r = next ? rounds.find((x) => x.round === next.round)! : rounds[0];
   if (!r) return <OffSeason year={year} podium={podium} />;
-  const target = next ? r.sessions[next.index] : null;
+  const cur = next ? r.sessions[next.index] : null;
+  const tr = next?.target ? rounds.find((x) => x.round === next.target!.round) : null;
+  const target = tr && next?.target ? tr.sessions[next.target.index] : null;
   const left = target && t != null ? Math.max(0, Date.parse(target.start) - t) : null;
   const fmt = t == null ? utc : local;
   const zone = t == null ? "UTC" : local(r.sessions[0]?.start ?? r.date, { timeZoneName: "short" }).split(" ").pop();
@@ -39,7 +45,8 @@ export default function Weekend({ year, rounds, podium }: { year: number; rounds
       <div className="panel weekend">
         <div className="k"><Flag cc={r.cc} />Round {r.round} · {r.circuit}</div>
         <h2 className="wk-name"><a href={`/${year}/${r.slug}/`}>{r.name}</a></h2>
-        {next?.live ? <div className="cd-live">{SESSION_LABEL[target!.kind]} is on now</div> : (
+        {next?.live && <div className="cd-live">{SESSION_LABEL[cur!.kind]} is on now</div>}
+        {(!next?.live || target) && (
           <div className="cd" aria-live="off">
             {[[86_400_000, "days"], [3_600_000, "hrs"], [60_000, "min"], [1000, "sec"]].map(([ms, w], i, a) => (
               <span key={w}><b>{left == null ? "--" : pad(Math.floor((left % (i ? (a[i - 1][0] as number) : Infinity)) / (ms as number)))}</b>
@@ -47,7 +54,7 @@ export default function Weekend({ year, rounds, podium }: { year: number; rounds
             ))}
           </div>
         )}
-        {target && <div className="k">{next?.live ? "" : `until ${SESSION_LABEL[target.kind]}`}</div>}
+        {target && <div className="k">until {SESSION_LABEL[target.kind]}{tr !== r ? ` · ${tr!.name}` : ""}</div>}
         <table className="ses">
           <thead><tr><th>Session</th><th className="n">Your time ({zone})</th></tr></thead>
           <tbody>
@@ -73,9 +80,7 @@ function Weather({ r }: { r: WRound }) {
   const win = forecastWindow(r.date, new Date());
   useEffect(() => {
     if (!win.ok || !dates.length) return;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${r.lat}&longitude=${r.lng}`
-      + "&daily=temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,weather_code"
-      + `&timezone=auto&start_date=${dates[0]}&end_date=${dates.at(-1)}`;
+    const url = forecastUrl(r.lat, r.lng, dates);
     fetch(url, { signal: AbortSignal.timeout(8000) }).then((x) => (x.ok ? x.json() : Promise.reject())).then((j) => setDays(parseForecast(j, dates)))
       .catch(() => setDays("error"));
   }, [r.lat, r.lng, win.ok, dates.join()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -83,14 +88,14 @@ function Weather({ r }: { r: WRound }) {
   return (
     <div className="panel">
       <div className="k">Weather at {r.circuit}</div>
-      {!win.ok ? <p className="mut">The forecast opens on {local(`${win.from}T12:00:00Z`, { day: "numeric", month: "long" })}.</p>
+      {!win.ok ? <p className="mut">The forecast opens on {dayLabel(win.from, { day: "numeric", month: "long" })}.</p>
         : days === "error" || (Array.isArray(days) && !days.length) ? <p className="mut">Forecast unavailable right now.</p>
         : !days ? <p className="mut">Loading forecast…</p>
         : (
           <div className="wx">
             {days.map((d) => (
               <div key={d.day}>
-                <div className="k">{local(`${d.day}T12:00:00Z`, { weekday: "short" })}</div>
+                <div className="k">{dayLabel(d.day, { weekday: "short" })}</div>
                 <b>{Math.round(d.max)}°</b>
                 <div>{weatherWord(d.code)}</div>
                 <div className="mut">Rain {d.rain}% · wind {Math.round(d.wind)} km/h</div>
@@ -102,7 +107,13 @@ function Weather({ r }: { r: WRound }) {
   );
 }
 
-function OffSeason({ year, podium }: { year: number; podium: Podium | null }) {
+function OffSeason({ year, podium, pending }: { year: number; podium: Podium | null; pending?: boolean }) {
+  if (pending) return (
+    <div className="panel weekend">
+      <div className="k">Season finale finished</div>
+      <p className="mut">Results and final standings appear after the next data update.</p>
+    </div>
+  );
   return (
     <div className="panel weekend">
       <div className="k">Season over</div>

@@ -13,13 +13,13 @@ const QA = { round: 22, sessions: [{ kind: "race", start: "2026-11-29T16:00:00Z"
 
 describe("nextSession", () => {
   it("counts down to FP1 before the weekend", () => {
-    expect(nextSession([QA, AD], new Date("2026-12-03T12:00:00Z"))).toEqual({ round: 23, index: 0, live: false });
+    expect(nextSession([QA, AD], new Date("2026-12-03T12:00:00Z"))).toMatchObject({ round: 23, index: 0, live: false });
   });
   it("marks a running session live", () => {
-    expect(nextSession([QA, AD], new Date("2026-12-04T09:50:00Z"))).toEqual({ round: 23, index: 0, live: true });
+    expect(nextSession([QA, AD], new Date("2026-12-04T09:50:00Z"))).toMatchObject({ round: 23, index: 0, live: true });
   });
   it("moves on once a session ends", () => {
-    expect(nextSession([QA, AD], new Date("2026-12-04T10:31:00Z"))).toEqual({ round: 23, index: 1, live: false });
+    expect(nextSession([QA, AD], new Date("2026-12-04T10:31:00Z"))).toMatchObject({ round: 23, index: 1, live: false });
   });
   it("is null after the last session (off-season)", () => {
     expect(nextSession([QA, AD], new Date("2026-12-07T00:00:00Z"))).toBeNull();
