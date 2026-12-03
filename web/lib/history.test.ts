@@ -10,3 +10,22 @@ describe("finishTone", () => {
     expect(finishTone("10")).toBe("");
   });
 });
+
+import { matchDriver } from "./filter";
+import type { HDriverRow } from "./history";
+
+const kimi: HDriverRow = { id: "kimi-raikkonen", name: "Kimi Räikkönen", nat: "Finnish", from: 2001, to: 2021, starts: 349, wins: 21, titles: 1 };
+const row80s: HDriverRow = { id: "x", name: "X Y", nat: "British", from: 1978, to: 1982, starts: 10, wins: 0, titles: 0 };
+
+describe("matchDriver", () => {
+  it("finds a name without its accents", () => {
+    expect(matchDriver(kimi, { q: "raikkonen", decade: null, nat: null })).toBe(true);
+  });
+  it("matches a decade the career overlaps", () => {
+    expect(matchDriver(row80s, { q: "", decade: 1980, nat: null })).toBe(true);
+    expect(matchDriver(row80s, { q: "", decade: 1990, nat: null })).toBe(false);
+  });
+  it("filters by nationality", () => {
+    expect(matchDriver(kimi, { q: "", decade: null, nat: "British" })).toBe(false);
+  });
+});

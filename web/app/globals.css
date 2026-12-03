@@ -205,3 +205,12 @@ td.best { font-weight: 700; color: var(--paint); }
 .tabs button.on, .tabs button:hover { color: var(--paint); }
 .tag { margin-left: 8px; font-size: 11px; color: var(--tarmac); background: var(--gravel); padding: 1px 4px; border-radius: 2px; }
 .tabs { overflow-y: hidden; } .tabs .kerb-tab::after { bottom: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.filters input, .filters select { background: var(--pit); color: var(--paint); border: 1px solid var(--rule); font: inherit; font-size: 14px; padding: 8px 10px; }
+.filters input { flex: 1 1 220px; }
+.filters input:focus-visible, .filters select:focus-visible { outline: 2px solid var(--paint); outline-offset: 1px; }
+.rounds td.yrs { width: auto; white-space: nowrap; }
+.facts.wide { grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--rule); }
+.btn { display: inline-block; margin-top: 14px; padding: 9px 14px; background: var(--kerb); color: #fff; font-weight: 600; font-size: 14px; }
+.btn:hover { background: #b52626; }
+@media (max-width: 820px) { .facts.wide { grid-template-columns: repeat(3, 1fr); } }
