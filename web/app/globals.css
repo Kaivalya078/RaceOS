@@ -18,18 +18,18 @@ a:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; }
 body { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
 .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--pit); border-right: 1px solid var(--rule);
   padding: 18px 0; }
-.side .mark { display: inline-block; margin: 0 0 22px 18px; }
+.side .mark { display: inline-block; margin: 0 0 14px 18px; }
 .mark {
   font-weight: 850; font-style: italic; font-stretch: 112%; font-size: 17px; background: var(--kerb); color: #fff;
   padding: 2px 10px 2px 8px; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 .sidenav, .menu nav { display: flex; flex-direction: column; font-size: 14px; font-weight: 600; }
-.sidenav a, .menu nav a { padding: 8px 18px; color: #b9b6ae; border-left: 3px solid transparent; }
+.sidenav a, .menu nav a { padding: 6px 18px; color: #b9b6ae; border-left: 3px solid transparent; }
 .sidenav a:hover, .menu nav a:hover { color: var(--paint); background: #1a1e24; }
-.sidenav .group, .menu .group { padding: 18px 18px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+.sidenav .group, .menu .group { padding: 14px 18px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
   color: var(--gravel); font-weight: 500; }
 body:has(main[data-section="live"]) a[data-s="live"], body:has(main[data-section="season"]) a[data-s="season"],
-body:has(main[data-section="hopium"]) a[data-s="hopium"], body:has(main[data-section="compare"]) a[data-s="compare"], body:has(main[data-section="records"]) a[data-s="records"], body:has(main[data-section="stats"]) a[data-s="stats"], body:has(main[data-section="trends"]) a[data-s="trends"], body:has(main[data-section="nations"]) a[data-s="nations"], body:has(main[data-section="onthisday"]) a[data-s="onthisday"], body:has(main[data-section="h2h"]) a[data-s="h2h"], body:has(main[data-section="path"]) a[data-s="path"], body:has(main[data-section="ccompare"]) a[data-s="ccompare"], body:has(main[data-section="engines"]) a[data-s="engines"], body:has(main[data-section="drivers"]) a[data-s="drivers"],
+body:has(main[data-section="hopium"]) a[data-s="hopium"], body:has(main[data-section="compare"]) a[data-s="compare"], body:has(main[data-section="records"]) a[data-s="records"], body:has(main[data-section="stats"]) a[data-s="stats"], body:has(main[data-section="trends"]) a[data-s="trends"], body:has(main[data-section="nations"]) a[data-s="nations"], body:has(main[data-section="onthisday"]) a[data-s="onthisday"], body:has(main[data-section="h2h"]) a[data-s="h2h"], body:has(main[data-section="predictor"]) a[data-s="predictor"], body:has(main[data-section="path"]) a[data-s="path"], body:has(main[data-section="ccompare"]) a[data-s="ccompare"], body:has(main[data-section="engines"]) a[data-s="engines"], body:has(main[data-section="drivers"]) a[data-s="drivers"],
 body:has(main[data-section="constructors"]) a[data-s="constructors"],
 body:has(main[data-section="circuits"]) a[data-s="circuits"] { color: var(--paint); border-left-color: var(--kerb); background: #1a1e24; }
 .menu { display: none; }
@@ -329,3 +329,14 @@ ol.chain .who { font-size: 18px; font-weight: 700; padding: 4px 0; }
 .cmp th[scope="row"] { font-weight: 400; white-space: nowrap; }
 .cmp td { vertical-align: top; width: 42%; }
 ul.plain.tight li { padding: 2px 0; border: 0; }
+/* the sidebar scrolls on short windows: a thin dark scrollbar, not the browser's white one */
+.side, .scroll-x, html { scrollbar-width: thin; scrollbar-color: #2a2f37 transparent; }
+.side::-webkit-scrollbar, .scroll-x::-webkit-scrollbar, html::-webkit-scrollbar { width: 8px; height: 8px; }
+.side::-webkit-scrollbar-thumb, .scroll-x::-webkit-scrollbar-thumb, html::-webkit-scrollbar-thumb { background: #2a2f37; border-radius: 4px; }
+.side::-webkit-scrollbar-track, .scroll-x::-webkit-scrollbar-track, html::-webkit-scrollbar-track { background: transparent; }
+.up { color: #5fd38d; font-size: 12px; }
+.down { color: #ff8a80; font-size: 12px; }
+.bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 12px; align-items: center; max-width: 640px; }
+.bars .bar { height: 10px; background: var(--kerb); border-radius: 2px; }
+.next-pred ol { margin: 6px 0 8px; padding-left: 22px; }
+.next-pred li { padding: 2px 0; }
