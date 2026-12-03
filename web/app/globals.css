@@ -81,7 +81,7 @@ section { padding: 34px 0 8px; }
 .scroll-x { overflow-x: auto; scrollbar-color: var(--rule) transparent; }
 
 /* session and view switcher */
-.sessions { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); margin-top: 6px; overflow-x: auto; }
+.sessions { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--rule); margin-top: 6px; }
 .sessions a { padding: 10px 14px 12px; color: var(--gravel); font-weight: 500; font-size: 14px; white-space: nowrap; }
 .sessions a.on, .sessions a:hover { color: var(--paint); }
 .views { margin-left: auto; display: flex; gap: 4px; }
@@ -140,7 +140,7 @@ td.n, th.n { text-align: right; }
   .rounds .hide-sm { display: none; }
   .split { grid-template-columns: 1fr; gap: 28px; }
   .facts { grid-template-columns: repeat(2, 1fr); column-gap: 16px; }
-  .sessions { flex-wrap: wrap; overflow-x: visible; }
+  .sessions { overflow-x: visible; }
   .sessions a { padding: 10px 10px 12px; }
   .views { margin-left: 0; width: 100%; border-top: 1px solid var(--rule); }
   .pace, .bump, .stints { min-width: 720px; }
@@ -298,3 +298,5 @@ select.pick { margin-bottom: 8px; max-width: 100%; text-overflow: ellipsis; }
 .panel.hope { display: block; border-left: 4px solid var(--kerb); }
 .panel.hope b { display: block; font-size: 17px; margin: 2px 0 4px; }
 .panel.hope:hover { background: #1a1e24; }
+.pick.clash { border-color: var(--kerb); color: #ff8a80; }
+.verdict.clash { font-size: 16px; color: #ff8a80; }

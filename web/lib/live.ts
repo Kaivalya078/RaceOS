@@ -37,13 +37,14 @@ export const forecastUrl = (lat: number, lng: number, days: string[]) =>
 const DAY = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** Open-Meteo forecasts 16 days ahead: ok when the race day is within 15 days, else the date it opens. */
+/** Open-Meteo forecasts 16 days ahead: ok when the race day is within 14 days (a day of margin for sessions that
+ *  fall on the next UTC day), else the date it opens. */
 export function forecastWindow(raceDay: string, now: Date): { ok: true } | { ok: false; from: string } {
   const race = Date.parse(`${raceDay}T00:00:00Z`);
-  return race <= now.getTime() + 15 * DAY ? { ok: true } : { ok: false, from: iso(race - 15 * DAY) };
+  return race <= now.getTime() + 14 * DAY ? { ok: true } : { ok: false, from: iso(race - 14 * DAY) };
 }
 
-export type Day = { day: string; max: number; rain: number; wind: number; code: number };
+export type Day = { day: string; max: number; rain: number | null; wind: number; code: number };
 
 /** The asked-for days from an Open-Meteo `daily` response; days it doesn't have are dropped. */
 export function parseForecast(json: unknown, days: string[]): Day[] {
@@ -51,7 +52,7 @@ export function parseForecast(json: unknown, days: string[]): Day[] {
   if (!d?.time) return [];
   return days.flatMap((day) => {
     const i = d.time.indexOf(day);
-    return i < 0 ? [] : [{ day, max: Number(d.temperature_2m_max?.[i]), rain: Number(d.precipitation_probability_max?.[i]),
+    return i < 0 ? [] : [{ day, max: Number(d.temperature_2m_max?.[i]), rain: d.precipitation_probability_max?.[i] == null ? null : Number(d.precipitation_probability_max[i]),
       wind: Number(d.wind_speed_10m_max?.[i]), code: Number(d.weather_code?.[i]) }];
   });
 }

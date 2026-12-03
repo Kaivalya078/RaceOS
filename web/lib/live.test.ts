@@ -27,11 +27,11 @@ describe("nextSession", () => {
 });
 
 describe("forecastWindow", () => {
-  it("is open within 15 days of the race", () => {
+  it("is open within 14 days of the race", () => {
     expect(forecastWindow("2026-12-06", new Date("2026-12-03T00:00:00Z"))).toEqual({ ok: true });
   });
   it("says when the forecast opens for a far race", () => {
-    expect(forecastWindow("2027-03-15", new Date("2026-12-03T00:00:00Z"))).toEqual({ ok: false, from: "2027-02-28" });
+    expect(forecastWindow("2027-03-15", new Date("2026-12-03T00:00:00Z"))).toEqual({ ok: false, from: "2027-03-01" });
   });
 });
 

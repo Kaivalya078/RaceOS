@@ -8,28 +8,30 @@ ASSET = "f1db-sql-postgresql.zip"
 BASE_URL = "https://github.com/f1db/f1db/releases/download"
 
 
-def verify_sha256(path: Path, checksums_txt: str) -> None:
-    expected = {line.split()[1].lstrip("*"): line.split()[0] for line in checksums_txt.splitlines() if line.strip()}
-    if path.name not in expected:
-        raise ValueError(f"no checksum for {path.name}")
-    actual = hashlib.sha256(path.read_bytes()).hexdigest()
-    if actual != expected[path.name]:
+def pinned_sha256(version: str) -> str:
+    from app.history import F1DB_SHA256
+    if version not in F1DB_SHA256:
+        raise ValueError(f"no pinned SHA-256 for F1DB {version}: add it to F1DB_SHA256 in app/history/__init__.py")
+    return F1DB_SHA256[version]
+
+
+def verify_sha256(path: Path, expected: str) -> None:
+    if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
         raise ValueError(f"checksum mismatch for {path.name}")
 
 
 def download_release(version: str, dest: Path) -> Path:
-    """Fetch and verify the release into dest/<version>/; returns the .sql path. Reuses a verified cached zip."""
+    """Fetch the release into dest/<version>/ and check it against the hash pinned in the repo; returns the .sql
+    path. Reuses a cached zip that still matches."""
+    expected = pinned_sha256(version)
     folder = dest / version
     folder.mkdir(parents=True, exist_ok=True)
-    sums = folder / "checksums_sha256.txt"
-    if not sums.exists():
-        urllib.request.urlretrieve(f"{BASE_URL}/{version}/checksums_sha256.txt", sums)
     zip_path = folder / ASSET
     try:
-        verify_sha256(zip_path, sums.read_text())
+        verify_sha256(zip_path, expected)
     except (ValueError, FileNotFoundError):
         urllib.request.urlretrieve(f"{BASE_URL}/{version}/{ASSET}", zip_path)
-        verify_sha256(zip_path, sums.read_text())
+        verify_sha256(zip_path, expected)
     sql = folder / "f1db-sql-postgresql.sql"
     if not sql.exists():
         with zipfile.ZipFile(zip_path) as z:

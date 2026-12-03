@@ -11,4 +11,9 @@ for (const cc of codes) {
   if (existsSync(src)) copyFileSync(src, `public/flags/${cc}.svg`);
   else missing.push(cc);
 }
-console.log(`copy-flags: ${codes.size - missing.length} flags${missing.length ? `, missing ${missing.join(" ")}` : ""}`);
+console.log(`copy-flags: ${codes.size - missing.length} flags`);
+if (missing.length) {
+  // A missing flag would render as an empty box on the site: stop the build instead.
+  console.error(`copy-flags: no SVG in flag-icons for ${missing.join(" ")}`);
+  process.exit(1);
+}

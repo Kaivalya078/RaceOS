@@ -51,3 +51,10 @@ export function scenario(base: Entry[], picks: Record<string, (number | null)[]>
       + (sprintPicks[e.id] ?? []).reduce<number>((n, p) => n + score(SPRINT_PTS, p), 0),
   })).sort((a, b) => b.pts - a.pts);
 }
+
+/** Finishing positions picked for more than one car in the same session (blank / DNF ignored). */
+export function clashes(positions: (number | null)[]): number[] {
+  const seen = new Set<number>(), twice = new Set<number>();
+  for (const p of positions) if (p) (seen.has(p) ? twice : seen).add(p);
+  return [...twice].sort((a, b) => a - b);
+}

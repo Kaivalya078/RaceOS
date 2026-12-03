@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { scenario, type Entry } from "@/lib/hopium";
+import { clashes, scenario, type Entry } from "@/lib/hopium";
 import { teamStyle } from "@/lib/teams";
 
 export type Battle = {
@@ -26,8 +26,13 @@ export default function HopiumScenario({ battles, rounds }: { battles: Battle[];
     ((s.sprint ? sprint : race)[car.entry] ??= []).push(p || null);
   });
   const out = scenario(b.entries, race, sprint);
+  // Positions given to two cars in one session can't happen: mark them and hold the verdict.
+  const bad = sessions.map((_, i) => clashes(b.cars.map((car) => picks[k(car.key, i)] || null)));
   const name = (id: string) => b.entries.find((e) => e.id === id)!.name;
-  const verdict = out[0].pts === out[1].pts
+  const clash = bad.findIndex((c) => c.length);
+  const verdict = clash >= 0
+    ? `Two cars can't both finish P${bad[clash][0]} in ${sessions[clash].round.replace(" Grand Prix", "")}${sessions[clash].sprint ? " sprint" : ""}`
+    : out[0].pts === out[1].pts
     ? `Level on ${out[0].pts}: countback decides`
     : `${name(out[0].id)} ahead · ${out.map((e) => e.pts).join(" to ")}`;
 
@@ -48,7 +53,7 @@ export default function HopiumScenario({ battles, rounds }: { battles: Battle[];
               <td>{car.name}</td>
               {sessions.map((_, i) => (
                 <td key={i}>
-                  <select className="pick" value={picks[k(car.key, i)] ?? 0} aria-label={`${car.name} finish`}
+                  <select className={bad[i].includes(picks[k(car.key, i)] ?? 0) ? "pick clash" : "pick"} value={picks[k(car.key, i)] ?? 0} aria-label={`${car.name} finish`}
                     onChange={(e) => setPicks({ ...picks, [k(car.key, i)]: Number(e.target.value) })}>
                     {OPTIONS.map((p) => <option key={p} value={p}>{p ? `P${p}` : "DNF / no score"}</option>)}
                   </select>
@@ -58,7 +63,7 @@ export default function HopiumScenario({ battles, rounds }: { battles: Battle[];
           ))}
         </tbody>
       </table></div>
-      <div className="verdict" aria-live="polite">{verdict}</div>
+      <div className={clash >= 0 ? "verdict clash" : "verdict"} aria-live="polite">{verdict}</div>
     </div>
   );
 }
