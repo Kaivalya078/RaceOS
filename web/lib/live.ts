@@ -28,11 +28,11 @@ export function seasonState(rounds: { round: number; sessions: Sess[] }[], now: 
 export const dayLabel = (day: string, o: Intl.DateTimeFormatOptions, locale?: string) =>
   new Intl.DateTimeFormat(locale, { ...o, timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
-/** Open-Meteo daily forecast for UTC days (the session dates are UTC days). */
-export const forecastUrl = (lat: number, lng: number, days: string[]) =>
+/** Open-Meteo's standard 16-day daily forecast in UTC days (the session dates are UTC days). No start/end dates:
+ *  a range the service considers out of bounds gets a 400; parseForecast picks the weekend's days out instead. */
+export const forecastUrl = (lat: number, lng: number) =>
   `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}`
-  + "&daily=temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,weather_code"
-  + `&timezone=GMT&start_date=${days[0]}&end_date=${days.at(-1)}`;
+  + "&daily=temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,weather_code&timezone=GMT&forecast_days=16";
 
 const DAY = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);

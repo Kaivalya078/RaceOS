@@ -60,7 +60,7 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
                 <td className="n">{r.round}</td>
                 <td><Flag cc={r.cc} /><a href={`/${year}/${r.slug}/`}>{r.name}</a>
                   {findRound(s.year, r.slug)?.sessions.includes("race") && (
-                    <a className="tag live-tag" href={`/${s.year}/${r.slug}/race/replay/`}>Replay</a>)}</td>
+                    <a className="tag live-tag" href={`/${s.year}/${r.slug}/race/replay/`}>Compare laps</a>)}</td>
                 <td className="hide-sm mut">{fmtDate(r.date)}</td>
                 <td className="hide-sm"><a href={`/circuits/${r.circuit.id}/`}>{r.circuit.name}</a></td>
                 <td>{r.winner ? <><Flag cc={ccOf(r.winner)} /><a href={`/drivers/${r.winner}/`}>{nameOf(r.winner)}</a></>

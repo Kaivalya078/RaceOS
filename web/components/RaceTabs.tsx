@@ -11,8 +11,8 @@ const onHash = (cb: () => void) => { addEventListener("hashchange", cb); return 
 
 /** Results · Sprint · Qualifying · Grid · Pit stops · Practice, each shown only when F1DB has rows for it.
  *  The open tab is mirrored in the URL hash (#qualifying) so a link can open it. */
-export default function RaceTabs({ race, names, flags }: {
-  race: HRace; names: Record<string, string>; flags: Record<string, string | null>;
+export default function RaceTabs({ race, names, flags, compareHref }: {
+  race: HRace; names: Record<string, string>; flags: Record<string, string | null>; compareHref?: string;
 }) {
   const tabs: Tab[] = [
     race.results.length ? { id: "results", label: "Results" } : null,
@@ -40,6 +40,7 @@ export default function RaceTabs({ race, names, flags }: {
             {t.label}
           </button>
         ))}
+        {compareHref && <a className="tab-link" href={compareHref}>Compare laps →</a>}
       </div>
       <div className="scroll-x">
         {(open === "results" || open === "sprint") && (

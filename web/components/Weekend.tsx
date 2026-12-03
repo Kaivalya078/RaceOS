@@ -75,21 +75,23 @@ export default function Weekend({ year, rounds, podium }: { year: number; rounds
 }
 
 function Weather({ r }: { r: WRound }) {
-  const [days, setDays] = useState<Day[] | "error" | null>(null);
+  const [days, setDays] = useState<Day[] | { error: string } | null>(null);
   const dates = [...new Set(r.sessions.map((s) => s.start.slice(0, 10)))];
   const win = forecastWindow(r.date, new Date());
   useEffect(() => {
     if (!win.ok || !dates.length) return;
-    const url = forecastUrl(r.lat, r.lng, dates);
-    fetch(url, { signal: AbortSignal.timeout(8000) }).then((x) => (x.ok ? x.json() : Promise.reject())).then((j) => setDays(parseForecast(j, dates)))
-      .catch(() => setDays("error"));
+    const url = forecastUrl(r.lat, r.lng);
+    fetch(url, { signal: AbortSignal.timeout(8000) })
+      .then(async (x) => (x.ok ? x.json() : Promise.reject(new Error(`HTTP ${x.status}: ${(await x.text()).slice(0, 120)}`))))
+      .then((j) => { const d = parseForecast(j, dates); setDays(d.length ? d : { error: "no data for the race days" }); })
+      .catch((e: Error) => { console.warn("Open-Meteo", e); setDays({ error: e.name === "TimeoutError" ? "timed out" : e.message }); });
   }, [r.lat, r.lng, win.ok, dates.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="panel">
       <div className="k">Weather at {r.circuit}</div>
       {!win.ok ? <p className="mut">The forecast opens on {dayLabel(win.from, { day: "numeric", month: "long" })}.</p>
-        : days === "error" || (Array.isArray(days) && !days.length) ? <p className="mut">Forecast unavailable right now.</p>
+        : days && "error" in days ? <p className="mut">Forecast unavailable right now ({days.error}).</p>
         : !days ? <p className="mut">Loading forecast…</p>
         : (
           <div className="wx">
