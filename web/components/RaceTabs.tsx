@@ -1,10 +1,11 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { HRace } from "@/lib/history";
 
 type Tab = { id: string; label: string };
 const PRACTICE_LABEL: Record<string, string> = { fp1: "Practice 1", fp2: "Practice 2", fp3: "Practice 3", fp4: "Practice 4" };
+
+const onHash = (cb: () => void) => { addEventListener("hashchange", cb); return () => removeEventListener("hashchange", cb); };
 
 /** Results · Sprint · Qualifying · Grid · Pit stops · Practice, each shown only when F1DB has rows for it.
  *  The open tab is mirrored in the URL hash (#qualifying) so a link can open it. */
@@ -17,16 +18,14 @@ export default function RaceTabs({ race, names }: { race: HRace; names: Record<s
     race.pit_stops.length ? { id: "pit-stops", label: "Pit stops" } : null,
     ...Object.keys(race.practice).sort().map((k) => ({ id: k, label: PRACTICE_LABEL[k] ?? k })),
   ].filter((t): t is Tab => t !== null);
-  const [open, setOpen] = useState(tabs[0]?.id);
-  useEffect(() => {
-    const h = location.hash.slice(1);
-    if (tabs.some((t) => t.id === h)) setOpen(h);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const hash = useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
+  const [picked, setPicked] = useState<string | null>(null);
+  const open = picked ?? (tabs.some((t) => t.id === hash) ? hash : tabs[0]?.id);
   if (!tabs.length) return null;
 
-  const pick = (id: string) => { setOpen(id); history.replaceState(null, "", `#${id}`); };
-  const who = (id: string) => <Link href={`/drivers/${id}/`}>{names[id] ?? id}</Link>;
-  const team = (id: string | null) => id ? <Link className="mut" href={`/constructors/${id}/`}>{names[id] ?? id}</Link> : null;
+  const pick = (id: string) => { setPicked(id); history.replaceState(null, "", `#${id}`); };
+  const who = (id: string) => <a href={`/drivers/${id}/`}>{names[id] ?? id}</a>;
+  const team = (id: string | null) => id ? <a className="mut" href={`/constructors/${id}/`}>{names[id] ?? id}</a> : null;
 
   return (
     <section>

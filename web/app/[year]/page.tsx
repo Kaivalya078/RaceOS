@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import PointsProgression from "@/components/charts/PointsProgression";
 import { pageMeta } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
@@ -36,9 +35,9 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
           <div className="crumb">Season <b>/ {s.calendar.length} races</b>{done < s.calendar.length && <> / {done} run</>}</div>
           <h1>{year}</h1>
           <p className="lede">
-            {champ ? <><Link href={`/drivers/${champ.driver}/`}>{nameOf(champ.driver)}</Link> champion</>
-              : leader ? <><Link href={`/drivers/${leader.driver}/`}>{nameOf(leader.driver)}</Link> leads on {fmtPts(leader.pts)} points</> : "No results yet"}
-            {conChamp && <>; <Link href={`/constructors/${conChamp.constructor}/`}>{nameOf(conChamp.constructor)}</Link> constructors&apos; champion</>}.
+            {champ ? <><a href={`/drivers/${champ.driver}/`}>{nameOf(champ.driver)}</a> champion</>
+              : leader ? <><a href={`/drivers/${leader.driver}/`}>{nameOf(leader.driver)}</a> leads on {fmtPts(leader.pts)} points</> : "No results yet"}
+            {conChamp && <>; <a href={`/constructors/${conChamp.constructor}/`}>{nameOf(conChamp.constructor)}</a> constructors&apos; champion</>}.
           </p>
         </div>
       </div>
@@ -51,10 +50,10 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
             {s.calendar.map((r) => (
               <tr key={r.round}>
                 <td className="n">{r.round}</td>
-                <td><Link href={`/${year}/${r.slug}/`}>{r.name}</Link></td>
+                <td><a href={`/${year}/${r.slug}/`}>{r.name}</a></td>
                 <td className="hide-sm mut">{fmtDate(r.date)}</td>
-                <td className="hide-sm"><Link href={`/circuits/${r.circuit.id}/`}>{r.circuit.name}</Link></td>
-                <td>{r.winner ? <Link href={`/drivers/${r.winner}/`}>{nameOf(r.winner)}</Link> : <span className="mut">Not run yet</span>}</td>
+                <td className="hide-sm"><a href={`/circuits/${r.circuit.id}/`}>{r.circuit.name}</a></td>
+                <td>{r.winner ? <a href={`/drivers/${r.winner}/`}>{nameOf(r.winner)}</a> : <span className="mut">Not run yet</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -74,7 +73,7 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
               {s.drivers.map((d) => (
                 <tr key={d.driver}>
                   <td className="n">{d.pos_text}</td>
-                  <td className="sticky"><Link href={`/drivers/${d.driver}/`}>{nameOf(d.driver)}</Link></td>
+                  <td className="sticky"><a href={`/drivers/${d.driver}/`}>{nameOf(d.driver)}</a></td>
                   <td className="n">{fmtPts(d.pts)}</td>
                   {d.finishes.map((f, k) => <td key={k} className={`n ${finishTone(f)}`}>{f ?? ""}</td>)}
                 </tr>
@@ -93,7 +92,7 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
               {s.constructors.map((c) => (
                 <tr key={c.constructor}>
                   <td className="n">{c.pos_text}</td>
-                  <td><Link href={`/constructors/${c.constructor}/`}>{nameOf(c.constructor)}</Link></td>
+                  <td><a href={`/constructors/${c.constructor}/`}>{nameOf(c.constructor)}</a></td>
                   <td className="hide-sm mut">{c.engine ? nameOf(c.engine) : ""}</td>
                   <td className="n">{fmtPts(c.pts)}</td>
                 </tr>

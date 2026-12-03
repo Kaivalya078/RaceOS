@@ -1,4 +1,3 @@
-import Link from "next/link";
 import CircuitOutline from "@/components/CircuitOutline";
 import { getIndex, getSummary, headlineSession } from "@/lib/data";
 import { fmtDate, splitEventName } from "@/lib/format";
@@ -16,7 +15,7 @@ export default function Home() {
       <div className="hero">
         <div>
           <div className="crumb">Latest weekend <b>/ {latest.location}</b> / {fmtDate(latest.date)}</div>
-          <h1><Link href={`/${latestSeason.year}/${latest.slug}/`}>{title}{suffix && <><br />{suffix}</>}</Link></h1>
+          <h1><a href={`/${latestSeason.year}/${latest.slug}/`}>{title}{suffix && <><br />{suffix}</>}</a></h1>
           <p className="lede">{head.story}</p>
         </div>
         <figure className="trackbox">
@@ -27,7 +26,7 @@ export default function Home() {
 
       {seasons.map((s) => (
         <section key={s.year} id={`season-${s.year}`}>
-          <h2><Link href={`/${s.year}/`}>{s.year} season</Link></h2>
+          <h2><a href={`/${s.year}/`}>{s.year} season</a></h2>
           <table className="rounds">
             <thead>
               <tr><th className="n">Rd</th><th>Grand Prix</th><th className="hide-sm">Date</th><th>Winner</th></tr>
@@ -39,7 +38,7 @@ export default function Home() {
                 return (
                   <tr key={r.slug}>
                     <td className="n">{r.round}</td>
-                    <td><Link href={`/${s.year}/${r.slug}/`}>{r.name}</Link></td>
+                    <td><a href={`/${s.year}/${r.slug}/`}>{r.name}</a></td>
                     <td className="hide-sm mut">{fmtDate(r.date)}</td>
                     <td>{winner?.name ?? <span className="mut">Not run yet</span>}</td>
                   </tr>

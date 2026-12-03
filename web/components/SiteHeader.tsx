@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getSeasons } from "@/lib/history";
 
 /** Grouped top menu; 2b sections join here as groups when they exist. */
@@ -7,13 +6,13 @@ export default function SiteHeader() {
   return (
     <header className="top">
       <div className="wrap">
-        <Link className="mark" href="/">RACEOS</Link>
+        <a className="mark" href="/">RACEOS</a>
         <nav className="nav" aria-label="Main">
-          <Link href={`/${latest}/`}>Seasons</Link>
-          <Link href="/">Races</Link>
-          <Link href="/drivers/">Drivers</Link>
-          <Link href="/constructors/">Constructors</Link>
-          <Link href="/circuits/">Circuits</Link>
+          <a href={`/${latest}/`}>Seasons</a>
+          <a href="/">Races</a>
+          <a href="/drivers/">Drivers</a>
+          <a href="/constructors/">Constructors</a>
+          <a href="/circuits/">Circuits</a>
         </nav>
       </div>
     </header>

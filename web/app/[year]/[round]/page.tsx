@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Hero from "@/components/Hero";
 import RaceTabs from "@/components/RaceTabs";
 import { findRound, getSummary, headlineSession, pageMeta, roundParams, SESSION_LABEL } from "@/lib/data";
@@ -40,7 +39,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
     return (
       <main className="wrap">
         <Hero
-          crumb={<><Link href={`/${year}/`}>{year}</Link> / Round {r.round} <b>/ {r.location}</b> / {fmtDate(r.date)}</>}
+          crumb={<><a href={`/${year}/`}>{year}</a> / Round {r.round} <b>/ {r.location}</b> / {fmtDate(r.date)}</>}
           name={r.name} story={head.story} circuit={head.circuit} location={r.location}
         />
         <section>
@@ -48,10 +47,10 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
           <ul className="slist">
             {r.sessions.map((s) => (
               <li key={s}>
-                <Link href={`/${year}/${round}/${s}/`}>
+                <a href={`/${year}/${round}/${s}/`}>
                   <b>{SESSION_LABEL[s]}</b>
                   <span className="mut">{getSummary(y, round, s).story || "No summary for this session."}</span>
-                </Link>
+                </a>
               </li>
             ))}
           </ul>
@@ -65,7 +64,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
     <main className="wrap">
       <div className="hero hero-text">
         <div>
-          <div className="crumb"><Link href={`/${year}/`}>{year}</Link> / Round {race.round} <b>/ <Link href={`/circuits/${race.circuit.id}/`}>{race.circuit.name}</Link></b> / {fmtDate(race.date)}</div>
+          <div className="crumb"><a href={`/${year}/`}>{year}</a> / Round {race.round} <b>/ <a href={`/circuits/${race.circuit.id}/`}>{race.circuit.name}</a></b> / {fmtDate(race.date)}</div>
           <h1>{splitEventName(race.name)[0]}{splitEventName(race.name)[1] && <><br />{splitEventName(race.name)[1]}</>}</h1>
           <p className="lede">{race.run ? winnerLine(race) : "Not run yet."}</p>
         </div>

@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "postbuild": "node scripts/flatten-segments.mjs"
+    "postbuild": "node scripts/strip-rsc.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",
