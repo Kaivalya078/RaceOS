@@ -39,6 +39,17 @@ def download_release(version: str, dest: Path) -> Path:
     return sql
 
 
+def loader_engine(url: str):
+    """Engine for loading F1DB, refusing a superuser: the dump is third-party SQL, so it runs as a user that owns only
+    schema f1db and has no rights on public (see setup_f1db_loader.py)."""
+    from sqlalchemy import create_engine, text
+    e = create_engine(url)
+    with e.connect() as c:
+        if c.execute(text("select rolsuper from pg_roles where rolname = current_user")).scalar():
+            raise ValueError("refusing to load F1DB as a superuser: set F1DB_LOADER_URL (run setup_f1db_loader.py)")
+    return e
+
+
 def load_into_schema(engine, sql_path: Path, schema: str = "f1db") -> None:
     """Drop and recreate `schema`, then run the dump into it, in one transaction."""
     conn = engine.raw_connection()
