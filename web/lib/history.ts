@@ -1,4 +1,5 @@
 // Build-time only: reads the history JSON written by export.py into web/data/history (not deployed).
+import type { Kind } from "@/lib/stats";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -72,6 +73,26 @@ export const getConstructors = () => read<HDriverRow[]>("constructors.json");
 export const getConstructor = (id: string) => read<HConstructor>("constructors", `${id}.json`);
 export const getCircuits = () => read<HCircuitRow[]>("circuits.json");
 export const getCircuit = (id: string) => read<HCircuit>("circuits", `${id}.json`);
+
+// 2b-1 Stats (build-only files written by app/history/stats.py)
+export type RaceRef = { year: number; slug: string; name: string };
+export type HRecord = { key: string; title: string; group: "drivers" | "teams"; kind: Kind;
+  rows: { id: string; value: number; year?: number; race?: RaceRef }[] };
+type Since = { n: number; race: RaceRef | null };
+export type HTrend = { id: string; team?: string; streaks: { points: number; podiums: number; finishes: number };
+  since: { win: Since; podium: Since; pole: Since }; form: { last5: number; season: number } };
+export type HTrends = { after: RaceRef; drivers: HTrend[]; teams: HTrend[] };
+export type HNationRow = { id: string; name: string; cc: string | null; drivers: number; teams: number; wins: number;
+  titles: number };
+type NationEntry = { id: string; from: number | null; to: number | null; wins: number; titles: number };
+export type HNation = { id: string; name: string; cc: string | null; drivers: NationEntry[]; teams: NationEntry[];
+  home: (RaceRef & { winner: string })[] };
+
+export const getRecords = () => read<HRecord[]>("records.json");
+export const getTrends = () => read<HTrends>("trends.json");
+export const getNations = () => read<HNationRow[]>("nations.json");
+export const getNation = (id: string) => read<HNation>("nations", `${id}.json`);
+export const nationParams = () => getNations().map((n) => ({ id: n.id }));
 
 let names: Map<string, string> | null = null;
 /** Display name for a driver, constructor or engine-maker id. Constructor names win over engine names

@@ -29,7 +29,7 @@ body { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
 .sidenav .group, .menu .group { padding: 18px 18px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
   color: var(--gravel); font-weight: 500; }
 body:has(main[data-section="live"]) a[data-s="live"], body:has(main[data-section="season"]) a[data-s="season"],
-body:has(main[data-section="hopium"]) a[data-s="hopium"], body:has(main[data-section="compare"]) a[data-s="compare"], body:has(main[data-section="drivers"]) a[data-s="drivers"],
+body:has(main[data-section="hopium"]) a[data-s="hopium"], body:has(main[data-section="compare"]) a[data-s="compare"], body:has(main[data-section="records"]) a[data-s="records"], body:has(main[data-section="stats"]) a[data-s="stats"], body:has(main[data-section="trends"]) a[data-s="trends"], body:has(main[data-section="nations"]) a[data-s="nations"], body:has(main[data-section="onthisday"]) a[data-s="onthisday"], body:has(main[data-section="drivers"]) a[data-s="drivers"],
 body:has(main[data-section="constructors"]) a[data-s="constructors"],
 body:has(main[data-section="circuits"]) a[data-s="circuits"] { color: var(--paint); border-left-color: var(--kerb); background: #1a1e24; }
 .menu { display: none; }
@@ -302,3 +302,16 @@ select.pick { margin-bottom: 8px; max-width: 100%; text-overflow: ellipsis; }
 .verdict.clash { font-size: 16px; color: #ff8a80; }
 .compare-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .compare-pick .pick { margin: 0; }
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.rec { background: var(--pit); border: 1px solid var(--rule); padding: 12px 14px; min-width: 0; }
+.rec h3 { margin: 0 0 8px; font-size: 15px; }
+.rec table { width: 100%; }
+.lead th button { background: none; border: 0; color: var(--gravel); font: inherit; cursor: pointer; padding: 0; white-space: nowrap; }
+.lead th button.on, .lead td.on { color: var(--paint); font-weight: 700; }
+.hot { color: #ff8a80; font-weight: 700; }
+.tag.hot-tag { background: var(--kerb); color: #fff; }
+.tag.cold-tag { background: #2f6fb3; color: #fff; }
+ul.plain { list-style: none; padding: 0; margin: 0 0 8px; }
+ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.filters input[type="date"] { flex: 0 0 auto; color-scheme: dark; }
+h1 .flag, h1 img { height: 0.7em; margin-right: 12px; vertical-align: baseline; }

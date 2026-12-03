@@ -128,7 +128,7 @@ def main(out: Path) -> None:
         {"year": y, "rounds": [r for _, r in sorted(v["rounds"].items())]} for y, v in sorted(seasons.items())]})
     p1 = {(y, n): {"slug": r["slug"], "sessions": r["sessions"]}
           for y, v in seasons.items() for n, r in v["rounds"].items()}
-    counts = export_history(e, out.parent.parent / "data" / "history", p1)
+    counts = export_history(e, out.parent.parent / "data" / "history", p1, public=out / "history")
     print("  history:", ", ".join(f"{k} {v}" for k, v in counts.items()))
 
 

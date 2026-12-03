@@ -20,6 +20,7 @@ from app.history.build import (
     season_payload,
     session_times,
 )
+from app.history.stats import nations, on_this_day, records, season_lines, trends
 
 
 def _clean(v):
@@ -43,10 +44,13 @@ def _rows(e, sql: str) -> list[dict]:
     return [{k: _clean(v) for k, v in r.items()} for r in pd.read_sql(sql, e).to_dict("records")]
 
 
-def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, int]:
-    """p1 maps (year, round) → {"slug", "sessions"} for rounds Project 1 has. Returns counts written per kind."""
-    if out.exists():
-        shutil.rmtree(out)
+def export_history(e, out: Path, p1: dict[tuple[int, int], dict], public: Path | None = None) -> dict[str, int]:
+    """p1 maps (year, round) → {"slug", "sessions"} for rounds Project 1 has. Returns counts written per kind.
+    public: where the browser-fetched stats files go (leaders.json, onthisday.json); default out/../public-stats."""
+    public = public or out.parent / "public-stats"
+    for d in (out, public):
+        if d.exists():
+            shutil.rmtree(d)
     country = {c["id"]: c for c in _rows(e, "select id, name, demonym, alpha2_code from f1db.country")}
     races = _rows(e, """select r.*, c.name circuit_name, c.latitude lat, c.longitude lng, c.country_id circuit_country,
                                g.full_name gp_full_name from f1db.race r
@@ -188,5 +192,40 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
                            "races": sum(r["run"] for r in held), "last": last})
     _write(out / "circuits.json", circ_index)
 
+    _export_stats(e, out, public, races, data, by_race, sd, sc, country, season_rows)
+
     return {"races": len(races), "seasons": len(years), "drivers": len(driver_index),
             "constructors": len(con_index), "circuits": len(circ_index)}
+
+
+def _export_stats(e, out: Path, public: Path, races, data, by_race, sd, sc, country, season_rows) -> None:
+    """2b-1: records, trends, nations (build-only) and leaders, on-this-day (shipped to the browser)."""
+    results = [{**r, **{k: by_race[r["race_id"]][k] for k in ("year", "round", "date", "slug", "name")}}
+               for rows in data.values() for r in rows if r["type"] == "RACE_RESULT"]
+    std = [{"year": r["year"], "id": r["driver_id"], "points": r["points"], "championship_won": r["championship_won"]}
+           for y in sd for r in sd[y]]
+    stc = [{"year": r["year"], "id": r["constructor_id"], "points": r["points"],
+            "championship_won": r["championship_won"]} for y in sc for r in sc[y]]
+    lines_d, lines_c = season_lines(results, std, dedupe=True), season_lines(results, stc, dedupe=False)
+    drivers = _rows(e, "select id, name, nationality_country_id country, date_of_birth dob from f1db.driver")
+    teams = _rows(e, "select id, name, country_id country from f1db.constructor")
+    cc = {c: alpha2(country[c]) for c in country}
+    names = {x["id"]: [x["name"], cc[x["country"]]] for x in [*drivers, *teams]}
+
+    _write(out / "records.json", records(lines_d, lines_c, results, {d["id"]: d["dob"] for d in drivers}))
+    last = max((r for r in by_race.values() if r["run"]), key=lambda r: (r["year"], r["round"]))
+    _write(out / "trends.json", trends(results, last["id"]))
+    run = [r for r in by_race.values() if r["run"]]
+    index, pages = nations(drivers, teams, [{**r, "country": r["circuit_country"]} for r in run], lines_d,
+                           {c: {"name": country[c]["name"], "cc": cc[c]} for c in country}, lines_c)
+    _write(out / "nations.json", index)
+    for cid, page in pages.items():
+        _write(out / "nations" / f"{cid}.json", page)
+
+    _write(public / "leaders.json", {"d": lines_d, "c": lines_c,
+                                     "names": {i: names[i] for i in {x[1] for x in [*lines_d, *lines_c]}}})
+    champ = {s["year"]: s["champion"] for s in season_rows}
+    deciders = [{**r, "champion": champ[r["year"]]} for r in run if r.get("drivers_championship_decider")]
+    ev = on_this_day(sorted(run, key=lambda r: (r["year"], r["round"])), drivers, results, deciders)
+    ids = {x[5] for x in ev if x[2] == "race"} | {x[3] for x in ev if x[2] != "race"}
+    _write(public / "onthisday.json", {"e": ev, "names": {i: names[i] for i in ids if i in names}})
