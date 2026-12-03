@@ -1,3 +1,5 @@
+import Flag from "@/components/Flag";
+import TeamBadge from "@/components/TeamBadge";
 import type { Metadata } from "next";
 import FinishChart from "@/components/charts/FinishChart";
 import { pageMeta } from "@/lib/data";
@@ -38,7 +40,7 @@ export default async function DriverPage(props: PageProps<"/drivers/[id]">) {
   return (
     <main className="wrap" data-section="drivers">
       <div className="hero hero-text"><div>
-        <div className="crumb"><a href="/drivers/">Drivers</a> <b>/ {d.nationality}</b> / born {fmtDate(d.born)}{d.died && <>, died {fmtDate(d.died)}</>}</div>
+        <div className="crumb"><a href="/drivers/">Drivers</a> <b>/ <Flag cc={d.cc} />{d.nationality}</b> / born {fmtDate(d.born)}{d.died && <>, died {fmtDate(d.died)}</>}</div>
         <h1>{d.name}</h1>
         {d.full_name !== d.name && <p className="lede">{d.full_name}</p>}
         {replay && <p><a className="btn" href={replay}>Latest lap replay</a></p>}
@@ -64,7 +66,7 @@ export default async function DriverPage(props: PageProps<"/drivers/[id]">) {
             {[...d.seasons].reverse().map((s) => (
               <tr key={s.year}>
                 <td><a href={`/${s.year}/`}>{s.year}</a></td>
-                <td>{s.teams.map((c, i) => <span key={c}>{i > 0 && ", "}<a href={`/constructors/${c}/`}>{nameOf(c)}</a></span>)}</td>
+                <td>{s.teams.map((c, i) => <span key={c}>{i > 0 && " "}<TeamBadge id={c} name={nameOf(c)} /> <a href={`/constructors/${c}/`}>{nameOf(c)}</a></span>)}</td>
                 <td className="n">{s.pos ?? "–"}</td>
                 <td className="n">{s.pts ?? 0}</td>
               </tr>

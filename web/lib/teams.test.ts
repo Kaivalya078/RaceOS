@@ -14,3 +14,14 @@ describe("teamStyle", () => {
     expect(teamStyle(null)).toMatchObject({ color: "#5a5f66", code: "" });
   });
 });
+
+import { seriesColour } from "./teams";
+
+describe("seriesColour", () => {
+  it("uses the team colour, lighter for the second car", () => {
+    expect(seriesColour("mercedes", 0)).toBe("#27F4D2");
+    expect(seriesColour("mercedes", 1)).toContain("color-mix");
+    expect(seriesColour("mercedes", 1)).toContain("#27F4D2");
+    expect(seriesColour(null, 0)).toBe("#5a5f66");
+  });
+});

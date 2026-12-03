@@ -31,3 +31,9 @@ export function teamStyle(id: string | null | undefined, name?: string): { color
   const code = hit?.[1] ?? (name ?? id ?? "").replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
   return { color, text: textOn(color), code };
 }
+
+/** Chart colour for the nth driver of a team: the team colour, the second car a lighter mix of it. */
+export function seriesColour(team: string | null | undefined, nth: number): string {
+  const c = teamStyle(team).color;
+  return nth === 0 ? c : `color-mix(in srgb, ${c} 55%, #ffffff)`;
+}

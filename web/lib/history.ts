@@ -83,6 +83,14 @@ export function nameOf(id: string | null | undefined): string {
   return names.get(id) ?? id;
 }
 
+let ccs: Map<string, string | null> | null = null;
+/** Country code (lower-case alpha-2) of a driver or constructor, for its flag. */
+export function ccOf(id: string | null | undefined): string | null {
+  if (!id) return null;
+  ccs ??= new Map([...getConstructors(), ...getDrivers()].map((r) => [r.id, r.cc] as [string, string | null]));
+  return ccs.get(id) ?? null;
+}
+
 export const seasonParams = () => getSeasons().map((s) => ({ year: String(s.year) }));
 export const historyRoundParams = () =>
   getSeasons().flatMap((s) => getSeason(s.year).calendar.map((r) => ({ year: String(s.year), round: r.slug })));

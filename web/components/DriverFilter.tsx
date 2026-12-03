@@ -1,4 +1,6 @@
 "use client";
+import Flag from "@/components/Flag";
+import TeamBadge, { Stripe } from "@/components/TeamBadge";
 import { useMemo, useState } from "react";
 import { matchDriver } from "@/lib/filter";
 import type { HDriverRow } from "@/lib/history";
@@ -32,12 +34,14 @@ export default function DriverFilter({ rows, base, noun }: { rows: HDriverRow[];
         <span className="mut">{shown.length} of {rows.length}</span>
       </div>
       <div className="scroll-x"><table className="rounds">
-        <thead><tr><th>Name</th><th className="hide-sm">Nationality</th><th className="n">Years</th><th className="n">Starts</th><th className="n">Wins</th><th className="n">Titles</th></tr></thead>
+        <thead><tr>{base === "constructors" && <th aria-hidden />}<th>Name</th><th className="hide-sm">Nationality</th><th className="n">Years</th><th className="n">Starts</th><th className="n">Wins</th><th className="n">Titles</th></tr></thead>
         <tbody>
           {shown.map((r) => (
             <tr key={r.id}>
-              <td><a href={`/${base}/${r.id}/`}>{r.name}</a></td>
-              <td className="hide-sm mut">{r.nat}</td>
+              {base === "constructors" && <Stripe id={r.id} />}
+              <td>{base === "constructors" ? <><TeamBadge id={r.id} name={r.name} /> </> : <Flag cc={r.cc} />}
+                <a href={`/${base}/${r.id}/`}>{r.name}</a></td>
+              <td className="hide-sm mut">{base === "constructors" && <Flag cc={r.cc} />}{r.nat}</td>
               <td className="n yrs">{r.from == null ? "" : r.from === r.to ? r.from : `${r.from}–${r.to}`}</td>
               <td className="n">{r.starts}</td>
               <td className="n">{r.wins || ""}</td>

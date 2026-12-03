@@ -3,7 +3,7 @@ import Hero from "@/components/Hero";
 import RaceTabs from "@/components/RaceTabs";
 import { findRound, getSummary, headlineSession, pageMeta, roundParams, SESSION_LABEL } from "@/lib/data";
 import { fmtDate, splitEventName } from "@/lib/format";
-import { getRace, nameOf, type HRace } from "@/lib/history";
+import { getRace, ccOf, nameOf, type HRace } from "@/lib/history";
 
 export const dynamicParams = false;
 export const generateStaticParams = roundParams;
@@ -19,6 +19,8 @@ function namesFor(race: HRace): Record<string, string> {
     .flat().flatMap((r) => [r.driver, r.constructor]).filter((x): x is string => !!x);
   return Object.fromEntries([...new Set(ids)].map((id) => [id, nameOf(id)]));
 }
+const flagsFor = (race: HRace): Record<string, string | null> =>
+  Object.fromEntries(Object.keys(namesFor(race)).map((id) => [id, ccOf(id)]));
 
 export async function generateMetadata(props: PageProps<"/[year]/[round]">): Promise<Metadata> {
   const { year, round } = await props.params;
@@ -55,7 +57,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
             ))}
           </ul>
         </section>
-        <RaceTabs race={race} names={namesFor(race)} />
+        <RaceTabs race={race} names={namesFor(race)} flags={flagsFor(race)} />
       </main>
     );
   }
@@ -69,7 +71,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
           <p className="lede">{race.run ? winnerLine(race) : "Not run yet."}</p>
         </div>
       </div>
-      <RaceTabs race={race} names={namesFor(race)} />
+      <RaceTabs race={race} names={namesFor(race)} flags={flagsFor(race)} />
     </main>
   );
 }

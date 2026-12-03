@@ -1,3 +1,4 @@
+import Flag from "@/components/Flag";
 import { pageMeta } from "@/lib/data";
 import { getCircuits } from "@/lib/history";
 
@@ -19,7 +20,7 @@ export default function CircuitsPage() {
             <tr key={c.id}>
               <td><a href={`/circuits/${c.id}/`}>{c.name}</a></td>
               <td className="hide-sm mut">{c.place}</td>
-              <td className="mut">{c.country}</td>
+              <td className="mut"><Flag cc={c.cc} />{c.country}</td>
               <td className="n">{c.races}</td>
               <td className="n yrs">{c.last ?? ""}</td>
             </tr>

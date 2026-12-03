@@ -1,6 +1,8 @@
+import Flag from "@/components/Flag";
+import { teamStyle } from "@/lib/teams";
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/data";
-import { getConstructor, getConstructors, nameOf } from "@/lib/history";
+import { ccOf, getConstructor, getConstructors, nameOf } from "@/lib/history";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => getConstructors().map((c) => ({ id: c.id }));
@@ -24,8 +26,8 @@ export default async function ConstructorPage(props: PageProps<"/constructors/[i
   return (
     <main className="wrap" data-section="constructors">
       <div className="hero hero-text"><div>
-        <div className="crumb"><a href="/constructors/">Constructors</a> <b>/ {c.nationality}</b>{years.length > 0 && <> / {Math.min(...years)}–{Math.max(...years)}</>}</div>
-        <h1>{c.name}</h1>
+        <div className="crumb"><a href="/constructors/">Constructors</a> <b>/ <Flag cc={c.cc} />{c.nationality}</b>{years.length > 0 && <> / {Math.min(...years)}–{Math.max(...years)}</>}</div>
+        <h1><span className="h1-stripe" style={{ background: teamStyle(c.id).color }} />{c.name}</h1>
         {c.full_name !== c.name && <p className="lede">{c.full_name}</p>}
       </div></div>
       <dl className="facts wide">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -39,7 +41,7 @@ export default async function ConstructorPage(props: PageProps<"/constructors/[i
                 <tr key={s.year}>
                   <td><a href={`/${s.year}/`}>{s.year}</a></td>
                   <td>{s.engines.map(nameOf).join(", ")}</td>
-                  <td className="hide-sm">{s.drivers.map((d, i) => <span key={d}>{i > 0 && ", "}<a href={`/drivers/${d}/`}>{nameOf(d)}</a></span>)}</td>
+                  <td className="hide-sm">{s.drivers.map((d, i) => <span key={d}>{i > 0 && ", "}<Flag cc={ccOf(d)} /><a href={`/drivers/${d}/`}>{nameOf(d)}</a></span>)}</td>
                   <td className="n">{s.pos ?? "–"}</td>
                   <td className="n">{s.pts ?? ""}</td>
                 </tr>

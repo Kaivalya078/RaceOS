@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import PointsProgression from "@/components/charts/PointsProgression";
-import { pageMeta } from "@/lib/data";
+import Flag from "@/components/Flag";
+import TeamBadge, { Stripe } from "@/components/TeamBadge";
+import { findRound, pageMeta } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
-import { finishTone, getSeason, getSeasons, nameOf, neighbours, seasonParams } from "@/lib/history";
+import { ccOf, finishTone, getSeason, getSeasons, nameOf, neighbours, seasonParams } from "@/lib/history";
 
 export const dynamicParams = false;
 export const generateStaticParams = seasonParams;
@@ -56,10 +58,13 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
             {s.calendar.map((r) => (
               <tr key={r.round}>
                 <td className="n">{r.round}</td>
-                <td><a href={`/${year}/${r.slug}/`}>{r.name}</a></td>
+                <td><Flag cc={r.cc} /><a href={`/${year}/${r.slug}/`}>{r.name}</a>
+                  {findRound(s.year, r.slug)?.sessions.includes("race") && (
+                    <a className="tag live-tag" href={`/${s.year}/${r.slug}/race/replay/`}>Replay</a>)}</td>
                 <td className="hide-sm mut">{fmtDate(r.date)}</td>
                 <td className="hide-sm"><a href={`/circuits/${r.circuit.id}/`}>{r.circuit.name}</a></td>
-                <td>{r.winner ? <a href={`/drivers/${r.winner}/`}>{nameOf(r.winner)}</a> : <span className="mut">Not run yet</span>}</td>
+                <td>{r.winner ? <><Flag cc={ccOf(r.winner)} /><a href={`/drivers/${r.winner}/`}>{nameOf(r.winner)}</a></>
+                  : <span className="mut">Not run yet</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -72,14 +77,15 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
           <PointsProgression season={s} />
           <div className="scroll-x"><table className="standings">
             <thead><tr>
-              <th className="n">Pos</th><th className="sticky">Driver</th><th className="n">Pts</th>
+              <th aria-hidden /><th className="n">Pos</th><th className="sticky">Driver</th><th className="n">Pts</th>
               {s.calendar.map((r) => <th key={r.round} className="n mut" title={r.name}>{r.round}</th>)}
             </tr></thead>
             <tbody>
               {s.drivers.map((d) => (
                 <tr key={d.driver}>
+                  <Stripe id={d.team} />
                   <td className="n">{d.pos_text}</td>
-                  <td className="sticky"><a href={`/drivers/${d.driver}/`}>{nameOf(d.driver)}</a></td>
+                  <td className="sticky"><Flag cc={ccOf(d.driver)} /><a href={`/drivers/${d.driver}/`}>{nameOf(d.driver)}</a></td>
                   <td className="n">{fmtPts(d.pts)}</td>
                   {d.finishes.map((f, k) => <td key={k} className={`n ${finishTone(f)}`}>{f ?? ""}</td>)}
                 </tr>
@@ -93,12 +99,13 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
         <section>
           <h2>Constructors&apos; championship</h2>
           <div className="scroll-x"><table className="rounds">
-            <thead><tr><th className="n">Pos</th><th>Constructor</th><th className="hide-sm">Engine</th><th className="n">Pts</th></tr></thead>
+            <thead><tr><th aria-hidden /><th className="n">Pos</th><th>Constructor</th><th className="hide-sm">Engine</th><th className="n">Pts</th></tr></thead>
             <tbody>
               {s.constructors.map((c) => (
                 <tr key={c.constructor}>
+                  <Stripe id={c.constructor} />
                   <td className="n">{c.pos_text}</td>
-                  <td><a href={`/constructors/${c.constructor}/`}>{nameOf(c.constructor)}</a></td>
+                  <td><TeamBadge id={c.constructor} name={nameOf(c.constructor)} /> <a href={`/constructors/${c.constructor}/`}>{nameOf(c.constructor)}</a></td>
                   <td className="hide-sm mut">{c.engine ? nameOf(c.engine) : ""}</td>
                   <td className="n">{fmtPts(c.pts)}</td>
                 </tr>

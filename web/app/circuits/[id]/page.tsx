@@ -1,7 +1,8 @@
+import Flag from "@/components/Flag";
 import type { Metadata } from "next";
 import CircuitOutline from "@/components/CircuitOutline";
 import { getSummary, pageMeta, type SessionSlug } from "@/lib/data";
-import { getCircuit, getCircuits, nameOf } from "@/lib/history";
+import { ccOf, getCircuit, getCircuits, nameOf } from "@/lib/history";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => getCircuits().map((c) => ({ id: c.id }));
@@ -26,7 +27,7 @@ export default async function CircuitPage(props: PageProps<"/circuits/[id]">) {
     <main className="wrap" data-section="circuits">
       <div className={outline ? "hero" : "hero hero-text"}>
         <div>
-          <div className="crumb"><a href="/circuits/">Circuits</a> <b>/ {c.place}</b> / {c.country}</div>
+          <div className="crumb"><a href="/circuits/">Circuits</a> <b>/ {c.place}</b> / <Flag cc={c.cc} />{c.country}</div>
           <h1>{c.name}</h1>
         </div>
         {outline && (
@@ -45,7 +46,7 @@ export default async function CircuitPage(props: PageProps<"/circuits/[id]">) {
             {[...c.races].reverse().map((r) => (
               <tr key={`${r.year}-${r.round}`}>
                 <td><a href={`/${r.year}/${r.slug}/`}>{r.year}</a></td>
-                <td>{r.winner ? <a href={`/drivers/${r.winner}/`}>{nameOf(r.winner)}</a> : <span className="mut">Not run yet</span>}</td>
+                <td>{r.winner ? <><Flag cc={ccOf(r.winner)} /><a href={`/drivers/${r.winner}/`}>{nameOf(r.winner)}</a></> : <span className="mut">Not run yet</span>}</td>
               </tr>
             ))}
           </tbody>

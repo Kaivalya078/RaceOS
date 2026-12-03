@@ -225,8 +225,8 @@ td.best { font-weight: 700; color: var(--paint); }
 .standings .n { text-align: right; min-width: 3ch; }
 .standings .sticky { position: sticky; left: 0; background: var(--tarmac); padding-right: 14px; }
 .standings tr:hover td { background: var(--pit); }
-.standings td.win { color: var(--tarmac); background: var(--paint); font-weight: 700; }
-.standings td.pod { color: var(--paint); font-weight: 700; }
+.standings td.win { color: #fff; background: var(--kerb); font-weight: 800; }
+.standings td.pod { color: var(--paint); background: #232830; font-weight: 700; }
 .standings td:not(.win):not(.pod) { color: #b9b5ac; }
 .standings td.mut { color: var(--gravel); font-size: 11px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); overflow-x: auto; margin-bottom: 6px; }
@@ -251,3 +251,7 @@ td.best { font-weight: 700; color: var(--paint); }
 .years a:hover, .years a.on { color: var(--paint); }
 .years a.on { font-weight: 700; border-bottom: 2px solid var(--kerb); }
 .crumb a:hover { color: var(--paint); }
+.tag.live-tag { background: var(--kerb); color: #fff; font-weight: 700; }
+.standings td.stripe, .rounds td.stripe { border-bottom-color: transparent; }
+.pp .bl { opacity: .8; } .pp:hover .bl { opacity: .15; } .pp .bl:hover { opacity: 1; }
+.h1-stripe { display: inline-block; width: 10px; height: .8em; margin-right: 16px; vertical-align: 0; border-radius: 2px; }
