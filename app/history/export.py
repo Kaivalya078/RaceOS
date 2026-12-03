@@ -20,6 +20,7 @@ from app.history.build import (
     season_payload,
     session_times,
 )
+from app.history.compare import circuit_cards, driver_rows, engine_payloads, teammate_graph
 from app.history.stats import nations, on_this_day, records, season_lines, trends
 
 
@@ -193,6 +194,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict], public: Path |
     _write(out / "circuits.json", circ_index)
 
     _export_stats(e, out, public, races, data, by_race, sd, sc, country, season_rows)
+    _export_compare(e, out, public, data, by_race, sc, country, season_rows)
 
     return {"races": len(races), "seasons": len(years), "drivers": len(driver_index),
             "constructors": len(con_index), "circuits": len(circ_index)}
@@ -229,3 +231,33 @@ def _export_stats(e, out: Path, public: Path, races, data, by_race, sd, sc, coun
     ev = on_this_day(sorted(run, key=lambda r: (r["year"], r["round"])), drivers, results, deciders)
     ids = {x[5] for x in ev if x[2] == "race"} | {x[3] for x in ev if x[2] != "race"}
     _write(public / "onthisday.json", {"e": ev, "names": {i: names[i] for i in ids if i in names}})
+
+
+def _export_compare(e, out: Path, public: Path, data, by_race, sc, country, season_rows) -> None:
+    """2b-2: head-to-head rows, teammate graph, people, circuit cards (shipped); engines (build-only)."""
+    keys = ("year", "round", "date", "slug", "circuit_id")
+    results = [{**r, **{k: by_race[r["race_id"]][k] for k in keys}}
+               for rows in data.values() for r in rows if r["type"] == "RACE_RESULT"]
+    champ = {s["year"]: s["champion"] for s in season_rows if s["champion"]}
+    titles = defaultdict(list)
+    for y, d in champ.items():
+        titles[d].append(y)
+    for d, rows in driver_rows(results).items():
+        _write(public / "h2h" / f"{d}.json", {"t": sorted(titles[d]), "r": rows})
+    _write(public / "teammates.json", teammate_graph(results))
+    drivers = _rows(e, "select id, name, nationality_country_id country from f1db.driver "
+                       "order by last_name, first_name")
+    started = {r["driver_id"] for r in results}
+    _write(public / "people.json", [[d["id"], d["name"], alpha2(country[d["country"]])]
+                                    for d in drivers if d["id"] in started])
+    circuits = [{**c, "cc": alpha2(country[c["country_id"]])} for c in _rows(e, "select * from f1db.circuit")]
+    _write(public / "circuit-cards.json", sorted(circuit_cards(circuits, list(by_race.values()), results),
+                                                 key=lambda c: c["name"]))
+    engines = [{"id": x["id"], "name": x["name"], "cc": alpha2(country[x["country_id"]])}
+               for x in _rows(e, "select id, name, country_id from f1db.engine_manufacturer")]
+    entries = _rows(e, "select distinct year, constructor_id, engine_manufacturer_id from f1db.season_entrant_engine")
+    cs = [r for y in sc for r in sc[y]]
+    index, pages = engine_payloads(engines, entries, results, cs, champ)
+    _write(out / "engine-index.json", index)
+    for i, page in pages.items():
+        _write(out / "engines" / f"{i}.json", page)

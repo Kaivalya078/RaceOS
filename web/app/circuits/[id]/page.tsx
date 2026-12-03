@@ -29,6 +29,7 @@ export default async function CircuitPage(props: PageProps<"/circuits/[id]">) {
         <div>
           <div className="crumb"><a href="/circuits/">Circuits</a> <b>/ {c.place}</b> / <Flag cc={c.cc} />{c.country}</div>
           <h1>{c.name}</h1>
+          <p><a href={`/compare-circuits/?a=${c.id}&b=${c.id === "monza" ? "monaco" : "monza"}`}>Compare with another circuit →</a></p>
         </div>
         {outline && (
           <figure className="trackbox">

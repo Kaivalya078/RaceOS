@@ -94,6 +94,15 @@ export const getNations = () => read<HNationRow[]>("nations.json");
 export const getNation = (id: string) => read<HNation>("nations", `${id}.json`);
 export const nationParams = () => getNations().map((n) => ({ id: n.id }));
 
+// 2b-2 Engines (build-only, app/history/compare.py)
+export type HEngineRow = { id: string; name: string; cc: string | null; from: number | null; to: number | null;
+  teams: number; wins: number; poles: number; c_titles: number; d_titles: number };
+export type HEngine = { id: string; name: string; cc: string | null; years: { year: number; teams: string[]; wins: number;
+  poles: number; c_title: string | null; d_title: string | null }[] };
+export const getEngines = () => read<HEngineRow[]>("engine-index.json");
+export const getEngine = (id: string) => read<HEngine>("engines", `${id}.json`);
+export const engineParams = () => getEngines().map((e) => ({ id: e.id }));
+
 let names: Map<string, string> | null = null;
 /** Display name for a driver, constructor or engine-maker id. Constructor names win over engine names
  *  (same id, e.g. "ferrari"). */
