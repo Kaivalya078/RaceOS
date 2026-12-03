@@ -7,12 +7,13 @@ from pathlib import Path
 
 import pandas as pd
 
+from app.history import F1DB_VERSION
 from app.history.build import (
     career_totals,
     circuit_payload,
     constructor_payload,
     driver_payload,
-    map_p1_drivers,
+    p1_driver_map,
     race_payload,
     race_slug,
     season_payload,
@@ -64,9 +65,12 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
         payload = race_payload(race, data[race["id"]])
         payload["slug"] = race["slug"]
         payload["sessions"] = p1.get(key, {}).get("sessions", [])
-        if key in p1 and p1_codes.get(key):
-            entrants = [{"driver_id": x["driver"], "abbreviation": abbr[x["driver"]]} for x in payload["results"]]
-            payload["p1_codes"] = map_p1_drivers(entrants, sorted(set(p1_codes[key])))
+        if key in p1:
+            mapping = p1_driver_map(payload, p1_codes.get(key, []), abbr)
+            if mapping is None and p1_codes.get(key):
+                print(f"  warning: F1DB {F1DB_VERSION} has no results for {key}; bump it to link telemetry")
+            if mapping:
+                payload["p1_codes"] = mapping
         race["winner"] = next((x["driver"] for x in payload["results"] if x["pos"] == 1), None)
         race["run"] = payload["run"]
         race["name"] = race["gp_full_name"]
@@ -112,7 +116,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
         nat = country[d["nationality_country_id"]]
         d["nationality"] = nat["demonym"] or nat["name"]
         rows = results_by.get(d["id"], [])
-        totals = career_totals(rows)
+        totals = {**career_totals(rows), "points": float(d["total_points"])}  # F1DB's: includes sprints
         seasons = [{"year": y, "teams": sorted(set(t)), "pos": standing.get((y, d["id"]), {}).get("position_text"),
                     "pts": standing.get((y, d["id"]), {}).get("points")} for y, t in sorted(teams[d["id"]].items())]
         res = sorted(({"year": by_race[r["race_id"]]["year"], "round": by_race[r["race_id"]]["round"],
@@ -143,7 +147,8 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict]) -> dict[str, i
     con_index = []
     for c in _rows(e, "select * from f1db.constructor order by name"):
         c["nationality"] = country[c["country_id"]]["demonym"] or country[c["country_id"]]["name"]
-        totals = career_totals(con_rows.get(c["id"], []), dedupe=False)
+        # F1DB's points: constructors' championship rules (no pre-1958 or Indy points), sprints included
+        totals = {**career_totals(con_rows.get(c["id"], []), dedupe=False), "points": float(c["total_points"])}
         seasons = [{"year": y, "engines": sorted(eng), "drivers": sorted(drivers_of[c["id"]][y]),
                     "pos": cs.get((y, c["id"]), {}).get("position_text"), "pts": cs.get((y, c["id"]), {}).get("points")}
                    for y, eng in sorted(engines[c["id"]].items())]

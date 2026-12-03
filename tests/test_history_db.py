@@ -49,3 +49,22 @@ def test_driver_totals_match_f1db():
 
 def test_constructor_totals_match_f1db():
     assert _mismatches("constructor", "constructor", dedupe=False)[:10] == []
+
+
+def test_exported_career_points_match_f1db():
+    """Points on driver and constructor pages are F1DB's own totals (they include sprints and follow the
+    constructors' championship rules, which summing race rows cannot reproduce)."""
+    import json
+    from pathlib import Path
+
+    root = Path("web/data/history")
+    if not root.exists():
+        pytest.skip("run export.py first")
+    bad = []
+    for kind, table in (("drivers", "driver"), ("constructors", "constructor")):
+        want = pd.read_sql(f"select id, total_points from f1db.{table}", E).set_index("id")["total_points"]
+        for id_, pts in want.items():
+            got = json.loads((root / kind / f"{id_}.json").read_text(encoding="utf-8"))["totals"]["points"]
+            if abs(got - float(pts)) > 0.001:
+                bad.append((id_, got, float(pts)))
+    assert bad[:10] == []

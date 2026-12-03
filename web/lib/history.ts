@@ -93,3 +93,9 @@ export function finishTone(t: string | null): "win" | "pod" | "mut" | "" {
   if (!Number.isInteger(n)) return "mut";
   return n === 1 ? "win" : n <= 3 ? "pod" : "";
 }
+
+/** Previous and next season around `year` (null at either end). */
+export function neighbours(years: number[], year: number): [number | null, number | null] {
+  const i = years.indexOf(year);
+  return [i > 0 ? years[i - 1] : null, i >= 0 && i < years.length - 1 ? years[i + 1] : null];
+}

@@ -114,3 +114,16 @@ def test_career_totals_dnp_is_not_a_start():
 def test_constructor_shared_car_counts_one_win_and_podium():
     t = career_totals([res(1, 1, 4, driver_id="a"), res(1, 1, 4, driver_id="b"), res(1, 3, 2)], dedupe=False)
     assert (t["wins"], t["podiums"]) == (1, 2)
+
+
+from app.history.build import p1_driver_map  # noqa: E402
+
+
+def test_p1_driver_map_skips_race_f1db_has_not_got_yet():
+    payload = {"run": False, "results": []}
+    assert p1_driver_map(payload, ["VER", "NOR"], {}) is None
+
+
+def test_p1_driver_map_maps_run_race():
+    payload = {"run": True, "results": [{"driver": "max-verstappen"}]}
+    assert p1_driver_map(payload, ["VER"], {"max-verstappen": "VER"}) == {"VER": "max-verstappen"}

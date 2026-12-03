@@ -214,3 +214,11 @@ td.best { font-weight: 700; color: var(--paint); }
 .btn { display: inline-block; margin-top: 14px; padding: 9px 14px; background: var(--kerb); color: #fff; font-weight: 600; font-size: 14px; }
 .btn:hover { background: #b52626; }
 @media (max-width: 820px) { .facts.wide { grid-template-columns: repeat(3, 1fr); } }
+.years { margin-top: 14px; border-top: 1px solid var(--rule); }
+.years div { display: grid; grid-template-columns: 70px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid #262a30; }
+.years dt { color: var(--gravel); font-size: 13px; padding-top: 2px; }
+.years dd { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.years a { color: #cfcbc2; }
+.years a:hover, .years a.on { color: var(--paint); }
+.years a.on { font-weight: 700; border-bottom: 2px solid var(--kerb); }
+.crumb a:hover { color: var(--paint); }

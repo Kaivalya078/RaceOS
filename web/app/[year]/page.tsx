@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PointsProgression from "@/components/charts/PointsProgression";
 import { pageMeta } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
-import { finishTone, getSeason, nameOf, seasonParams } from "@/lib/history";
+import { finishTone, getSeason, getSeasons, nameOf, neighbours, seasonParams } from "@/lib/history";
 
 export const dynamicParams = false;
 export const generateStaticParams = seasonParams;
@@ -27,12 +27,18 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
   const conChamp = s.constructors.find((c) => c.champion);
   const leader = s.drivers[0];
   const done = s.calendar.filter((r) => r.run).length;
+  const years = getSeasons().map((x) => x.year);
+  const [prev, next] = neighbours(years, s.year);
+  const decades = [...new Set(years.map((y) => Math.floor(y / 10) * 10))];
 
   return (
     <main className="wrap">
       <div className="hero hero-text">
         <div>
-          <div className="crumb">Season <b>/ {s.calendar.length} races</b>{done < s.calendar.length && <> / {done} run</>}</div>
+          <div className="crumb">
+            {prev && <a href={`/${prev}/`}>← {prev}</a>} <b>Season / {s.calendar.length} races</b>{done < s.calendar.length && <> / {done} run</>}{" "}
+            {next && <a href={`/${next}/`}>{next} →</a>}
+          </div>
           <h1>{year}</h1>
           <p className="lede">
             {champ ? <><a href={`/drivers/${champ.driver}/`}>{nameOf(champ.driver)}</a> champion</>
@@ -101,6 +107,16 @@ export default async function SeasonPage(props: PageProps<"/[year]">) {
           </table></div>
         </section>
       )}
+      <section>
+        <h2>All seasons</h2>
+        <dl className="years">
+          {decades.map((d) => (
+            <div key={d}><dt>{d}s</dt><dd>{years.filter((y) => y >= d && y < d + 10).map((y) => (
+              <a key={y} href={`/${y}/`} className={y === s.year ? "on" : undefined} aria-current={y === s.year ? "page" : undefined}>{y}</a>
+            ))}</dd></div>
+          ))}
+        </dl>
+      </section>
     </main>
   );
 }

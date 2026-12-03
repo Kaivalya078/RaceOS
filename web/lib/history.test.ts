@@ -29,3 +29,15 @@ describe("matchDriver", () => {
     expect(matchDriver(kimi, { q: "", decade: null, nat: "British" })).toBe(false);
   });
 });
+
+import { neighbours } from "./history";
+
+describe("neighbours", () => {
+  it("gives the previous and next season", () => {
+    expect(neighbours([1950, 1951, 1952], 1951)).toEqual([1950, 1952]);
+  });
+  it("has no previous for the first season and no next for the latest", () => {
+    expect(neighbours([1950, 1951], 1950)).toEqual([null, 1951]);
+    expect(neighbours([1950, 1951], 1951)).toEqual([1950, null]);
+  });
+});

@@ -20,6 +20,15 @@ def map_p1_drivers(entrants: list[dict], p1_codes: list[str]) -> dict[str, str]:
     return out
 
 
+def p1_driver_map(payload: dict, p1_codes: list[str], abbr: dict[str, str]) -> dict[str, str] | None:
+    """Code → F1DB id for a race Project 1 has. None when the pinned F1DB release has no results for it yet
+    (Project 1 ingested a race newer than the F1DB release): the export must not fail on that."""
+    if not payload["run"] or not p1_codes:
+        return None
+    entrants = [{"driver_id": x["driver"], "abbreviation": abbr[x["driver"]]} for x in payload["results"]]
+    return map_p1_drivers(entrants, sorted(set(p1_codes)))
+
+
 def _base(r: dict) -> dict:
     return {"pos": r.get("position_number"), "pos_text": r.get("position_text"), "driver": r["driver_id"],
             "constructor": r.get("constructor_id"), "engine": r.get("engine_manufacturer_id")}
