@@ -98,7 +98,7 @@ function Weather({ r }: { r: WRound }) {
                 <div className="k">{dayLabel(d.day, { weekday: "short" })}</div>
                 <b>{Math.round(d.max)}°</b>
                 <div>{weatherWord(d.code)}</div>
-                <div className="mut">Rain {d.rain}% · wind {Math.round(d.wind)} km/h</div>
+                <div className="mut">Rain {d.rain == null ? "–" : `${d.rain}%`} · wind {Math.round(d.wind)} km/h</div>
               </div>
             ))}
           </div>
