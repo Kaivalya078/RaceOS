@@ -280,3 +280,21 @@ td.best { font-weight: 700; color: var(--paint); }
 .more:hover { color: var(--paint); }
 .podium { margin: 8px 0 12px 20px; font-size: 16px; display: grid; gap: 6px; }
 @media (max-width: 820px) { .live { grid-template-columns: 1fr; padding-top: 18px; } .cd b { font-size: 34px; } }
+
+/* Hopium */
+.hop { scroll-margin-top: 20px; }
+.hop-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+.hop tr.out td:not(.stripe) { opacity: .45; }
+.tag.fight { background: var(--kerb); color: #fff; font-weight: 700; }
+.pick { background: var(--tarmac); color: var(--paint); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 6px; font: inherit; font-size: 13px; }
+select.pick { margin-bottom: 8px; max-width: 100%; text-overflow: ellipsis; }
+.scen td { padding: 6px 8px; }
+.scen select.pick { margin: 0; }
+.verdict { margin-top: 14px; padding: 12px 14px; border-left: 4px solid var(--kerb); background: #1a1f26; border-radius: 4px; font-size: 20px; font-weight: 850; }
+.tabs.jump { display: flex; gap: 8px; margin-bottom: 8px; }
+.tabs.jump a { padding: 6px 12px; border-radius: 4px; background: var(--pit); border: 1px solid var(--rule); font-weight: 600; font-size: 14px; }
+.tabs.jump a:hover { border-color: var(--kerb); }
+@media (max-width: 820px) { .hop-grid { grid-template-columns: 1fr; } }
+.panel.hope { display: block; border-left: 4px solid var(--kerb); }
+.panel.hope b { display: block; font-size: 17px; margin: 2px 0 4px; }
+.panel.hope:hover { background: #1a1e24; }

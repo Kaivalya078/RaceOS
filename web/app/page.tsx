@@ -2,12 +2,33 @@ import Flag from "@/components/Flag";
 import TeamBadge, { Stripe } from "@/components/TeamBadge";
 import Weekend, { type Podium, type WRound } from "@/components/Weekend";
 import { pageMeta } from "@/lib/data";
-import { ccOf, getRace, getSeason, getSeasons, nameOf } from "@/lib/history";
+import { ccOf, getRace, getSeason, getSeasons, nameOf, type HSeason } from "@/lib/history";
+import { liveBattles, maxLeft, ranges } from "@/lib/hopium";
 
 export const metadata = pageMeta("RaceOS – Formula 1 live: next race, standings, Hopium",
   "Countdown to the next Formula 1 weekend with session times in your timezone, the weather, and both championships.");
 
 const fmtPts = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+
+/** The most interesting fight still on: drivers first, then constructors. */
+function teaser(s: HSeason): { text: string; anchor: string } | null {
+  const sets = [
+    { kind: "drivers", label: "drivers", rows: s.drivers.map((d) => ({ id: d.driver, pts: d.pts })), left: maxLeft(s.calendar, 1) },
+    { kind: "constructors", label: "constructors", rows: s.constructors.map((c) => ({ id: c.constructor, pts: c.pts })), left: maxLeft(s.calendar, 2) },
+  ];
+  for (const x of sets) {
+    if (!x.left) continue;
+    const rs = ranges(x.rows, x.left);
+    const fight = liveBattles(rs)[0];
+    if (!fight) continue;
+    const pts = fight.map((id) => x.rows.find((r) => r.id === id)!.pts);
+    const best = rs.find((r) => r.id === fight[0])!.best;
+    const names = fight.map(nameOf).join(fight.length > 2 ? ", " : " and ");
+    const level = pts.every((p) => p === pts[0]);
+    return { anchor: x.kind, text: `P${best} in the ${x.label}: ${names}${level ? ` level on ${pts[0]}` : ` (${pts.join(", ")} points)`}` };
+  }
+  return null;
+}
 
 export default function Live() {
   const year = getSeasons().at(-1)!.year;
@@ -22,12 +43,20 @@ export default function Live() {
     top: getRace(year, last.slug).results.slice(0, 3).map((x) => ({ id: x.driver, name: nameOf(x.driver), cc: ccOf(x.driver) })),
   } : null;
 
+  const hope = teaser(s);
   return (
     <main className="wrap" data-section="live">
       <h1 className="sr-only">RaceOS live</h1>
       <div className="live">
         <div className="live-col">
           <Weekend year={year} rounds={rounds} podium={podium} />
+          {hope && (
+            <a className="panel hope" href={`/hopium/#${hope.anchor}`}>
+              <div className="k">Hopium</div>
+              <b>{hope.text}</b>
+              <span className="more">Open the calculator →</span>
+            </a>
+          )}
         </div>
         <div className="live-col">
           <div className="panel">
