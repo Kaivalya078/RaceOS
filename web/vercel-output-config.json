@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "trailingSlash": true,
+  "routes": [
+    { "src": "^/wx/forecast/?$", "dest": "https://api.open-meteo.com/v1/forecast" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "status": 404, "dest": "/404.html" }
+  ]
+}

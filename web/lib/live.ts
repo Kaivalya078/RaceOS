@@ -28,10 +28,11 @@ export function seasonState(rounds: { round: number; sessions: Sess[] }[], now: 
 export const dayLabel = (day: string, o: Intl.DateTimeFormatOptions, locale?: string) =>
   new Intl.DateTimeFormat(locale, { ...o, timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
-/** Open-Meteo's standard 16-day daily forecast in UTC days (the session dates are UTC days). No start/end dates:
- *  a range the service considers out of bounds gets a 400; parseForecast picks the weekend's days out instead. */
+/** Open-Meteo's standard 16-day daily forecast in UTC days (the session dates are UTC days), asked of this site's
+ *  own /wx/forecast/, which Vercel forwards to api.open-meteo.com (vercel-output-config.json): some networks can't
+ *  reach Open-Meteo's servers directly. No start/end dates: parseForecast picks the weekend's days out. */
 export const forecastUrl = (lat: number, lng: number) =>
-  `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}`
+  `/wx/forecast/?latitude=${lat}&longitude=${lng}`
   + "&daily=temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,weather_code&timezone=GMT&forecast_days=16";
 
 const DAY = 86_400_000;

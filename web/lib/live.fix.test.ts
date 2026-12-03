@@ -27,6 +27,7 @@ describe("review fixes", () => {
       .format(new Date("2026-12-05T12:00:00Z"))).toBe("Sun"); // why a zone-less format is wrong at UTC+14
   });
   it("asks Open-Meteo for its standard 16 UTC days, never a date range it could reject", () => {
+    expect(forecastUrl(24.47, 54.6)).toMatch(/^\/wx\/forecast\/\?/); // same origin: Vercel forwards it to Open-Meteo
     expect(forecastUrl(24.47, 54.6)).toContain("timezone=GMT");
     expect(forecastUrl(24.47, 54.6)).toContain("forecast_days=16");
     expect(forecastUrl(24.47, 54.6)).not.toContain("start_date");
