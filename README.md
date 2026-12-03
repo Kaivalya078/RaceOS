@@ -56,7 +56,8 @@ python -m fastf1 auth f1tv --authenticate
 .venv/Scripts/python ingest_season.py 2025   # a whole season; already-ingested sessions are skipped
 
 # 3. Export and build the site
-.venv/Scripts/python load_f1db.py   # history: load the pinned F1DB release (version in app/history/__init__.py)
+.venv/Scripts/python setup_f1db_loader.py   # once: restricted DB user that loads F1DB (third-party SQL), URL saved to .env
+.venv/Scripts/python load_f1db.py          # history: load the pinned F1DB release (version + SHA-256 in app/history/__init__.py)
 .venv/Scripts/python export.py --out web/public/data
 cd web && npm install && npm run build       # static site in web/out/
 npx serve out                                # preview locally
@@ -77,9 +78,14 @@ cd web && npm run typecheck && npm test && npm run build
 The site is deployed as a prebuilt static output. The full data set is several thousand files, so upload it
 as one archive to stay within Vercel's daily upload limit:
 
+`vercel-output-config.json` holds the routes (404 page, and `/wx/forecast/` forwarded to Open-Meteo so the weather
+works on networks that can't reach it directly). Copy the static export and that file into `.vercel/output`:
+
 ```bash
 cd web
-vercel build
+npm run build
+rm -rf .vercel/output && mkdir -p .vercel/output && cp -r out .vercel/output/static
+cp vercel-output-config.json .vercel/output/config.json
 vercel deploy --prebuilt --archive=tgz          # preview
 vercel deploy --prebuilt --archive=tgz --prod   # production
 ```

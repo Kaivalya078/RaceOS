@@ -11,7 +11,7 @@ export const generateStaticParams = sessionParams;
 export async function generateMetadata(props: PageProps<"/[year]/[round]/[session]/replay">): Promise<Metadata> {
   const { year, round, session } = await props.params;
   const s = getSummary(Number(year), round, session as SessionSlug);
-  return pageMeta(`${s.name} ${SESSION_LABEL[s.session]} lap replay – RaceOS`, s.story);
+  return pageMeta(`${s.name} ${SESSION_LABEL[s.session]}: compare laps – RaceOS`, s.story);
 }
 
 export default async function ReplayPage(props: PageProps<"/[year]/[round]/[session]/replay">) {

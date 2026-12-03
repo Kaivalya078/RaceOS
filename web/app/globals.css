@@ -300,3 +300,5 @@ select.pick { margin-bottom: 8px; max-width: 100%; text-overflow: ellipsis; }
 .panel.hope:hover { background: #1a1e24; }
 .pick.clash { border-color: var(--kerb); color: #ff8a80; }
 .verdict.clash { font-size: 16px; color: #ff8a80; }
+.tabs .tab-link { margin-left: auto; align-self: center; padding: 6px 12px; border-radius: 4px; background: var(--kerb); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.tabs .tab-link:hover { background: #ff1e14; }

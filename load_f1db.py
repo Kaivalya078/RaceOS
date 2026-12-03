@@ -6,15 +6,17 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
 from app.history import F1DB_VERSION
-from app.history.f1db import download_release, load_into_schema
+from app.history.f1db import download_release, load_into_schema, loader_engine
 
 load_dotenv()
 
 if __name__ == "__main__":
-    e = create_engine(os.environ["SYNC_DATABASE_URL"])
+    if not os.environ.get("F1DB_LOADER_URL"):
+        raise SystemExit("F1DB_LOADER_URL is not set: run `python setup_f1db_loader.py` once first.")
+    e = loader_engine(os.environ["F1DB_LOADER_URL"])
     sql = download_release(F1DB_VERSION, Path("cache/f1db"))
     load_into_schema(e, sql)
     with e.connect() as c:
