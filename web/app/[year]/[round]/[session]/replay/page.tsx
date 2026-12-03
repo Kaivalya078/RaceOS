@@ -3,6 +3,7 @@ import Hero from "@/components/Hero";
 import SessionNav from "@/components/SessionNav";
 import Replay from "@/components/replay/Replay";
 import { getRound, getSummary, pageMeta, SESSION_LABEL, sessionParams, type SessionSlug } from "@/lib/data";
+import { replayDrivers } from "@/lib/compare";
 import { fmtDate } from "@/lib/format";
 
 export const dynamicParams = false;
@@ -11,7 +12,7 @@ export const generateStaticParams = sessionParams;
 export async function generateMetadata(props: PageProps<"/[year]/[round]/[session]/replay">): Promise<Metadata> {
   const { year, round, session } = await props.params;
   const s = getSummary(Number(year), round, session as SessionSlug);
-  return pageMeta(`${s.name} ${SESSION_LABEL[s.session]}: compare laps – RaceOS`, s.story);
+  return pageMeta(`${s.name} ${SESSION_LABEL[s.session]} lap replay – RaceOS`, s.story);
 }
 
 export default async function ReplayPage(props: PageProps<"/[year]/[round]/[session]/replay">) {
@@ -20,9 +21,7 @@ export default async function ReplayPage(props: PageProps<"/[year]/[round]/[sess
   const session = raw as SessionSlug;
   const r = getRound(y, round);
   const s = getSummary(y, round, session);
-  const withLap = new Set(s.drivers.filter((d) => d.fastest).map((d) => d.code));
-  const order = [...s.results].sort((a, b) => (a.pos ?? 99) - (b.pos ?? 99)).filter((d) => withLap.has(d.code));
-  const drivers = order.map((d) => ({ code: d.code, name: d.name ?? d.code, color: d.color ?? "#8b8f94" }));
+  const drivers = replayDrivers(s);
 
   return (
     <main className="wrap" data-section="season">

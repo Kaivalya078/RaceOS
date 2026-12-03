@@ -43,7 +43,7 @@ export default async function DriverPage(props: PageProps<"/drivers/[id]">) {
         <div className="crumb"><a href="/drivers/">Drivers</a> <b>/ <Flag cc={d.cc} />{d.nationality}</b> / born {fmtDate(d.born)}{d.died && <>, died {fmtDate(d.died)}</>}</div>
         <h1>{d.name}</h1>
         {d.full_name !== d.name && <p className="lede">{d.full_name}</p>}
-        {replay && <p><a className="btn" href={replay}>Compare laps from the latest race</a></p>}
+        {replay && <p><a className="btn" href={replay}>Latest lap replay</a></p>}
       </div></div>
 
       {d.totals.entries === 0 && <p className="lede">No championship race entries: took part in practice sessions only.</p>}

@@ -57,8 +57,7 @@ export default async function WeekendHub(props: PageProps<"/[year]/[round]">) {
             ))}
           </ul>
         </section>
-        <RaceTabs race={race} names={namesFor(race)} flags={flagsFor(race)}
-          compareHref={`/${year}/${round}/${r.sessions.includes("race") ? "race" : headlineSession(r)}/replay/`} />
+        <RaceTabs race={race} names={namesFor(race)} flags={flagsFor(race)} />
       </main>
     );
   }

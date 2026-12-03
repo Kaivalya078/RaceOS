@@ -29,7 +29,7 @@ body { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
 .sidenav .group, .menu .group { padding: 18px 18px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
   color: var(--gravel); font-weight: 500; }
 body:has(main[data-section="live"]) a[data-s="live"], body:has(main[data-section="season"]) a[data-s="season"],
-body:has(main[data-section="hopium"]) a[data-s="hopium"], body:has(main[data-section="drivers"]) a[data-s="drivers"],
+body:has(main[data-section="hopium"]) a[data-s="hopium"], body:has(main[data-section="compare"]) a[data-s="compare"], body:has(main[data-section="drivers"]) a[data-s="drivers"],
 body:has(main[data-section="constructors"]) a[data-s="constructors"],
 body:has(main[data-section="circuits"]) a[data-s="circuits"] { color: var(--paint); border-left-color: var(--kerb); background: #1a1e24; }
 .menu { display: none; }
@@ -300,5 +300,5 @@ select.pick { margin-bottom: 8px; max-width: 100%; text-overflow: ellipsis; }
 .panel.hope:hover { background: #1a1e24; }
 .pick.clash { border-color: var(--kerb); color: #ff8a80; }
 .verdict.clash { font-size: 16px; color: #ff8a80; }
-.tabs .tab-link { margin-left: auto; align-self: center; padding: 6px 12px; border-radius: 4px; background: var(--kerb); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
-.tabs .tab-link:hover { background: #ff1e14; }
+.compare-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.compare-pick .pick { margin: 0; }
