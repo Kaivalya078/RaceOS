@@ -91,3 +91,16 @@ def test_leaderboard_lines_sum_to_f1db_career_totals():
         bad = [(i, w, p, t, pts) for i, w, p, t, pts in want
                if (got[(i, "w")], got[(i, "p")], got[(i, "t")], round(got[(i, "pts")], 2)) != (w, p, t, float(pts))]
         assert bad[:5] == []
+
+
+def test_engine_totals_match_f1db():
+    """Engine wins, poles and constructors' titles on the Engines pages equal F1DB's own engine totals."""
+    import json
+    from pathlib import Path
+
+    got = {x["id"]: (x["wins"], x["poles"], x["c_titles"])
+           for x in json.loads(Path("web/data/history/engine-index.json").read_text(encoding="utf-8"))}
+    with E.connect() as c:
+        want = c.execute(text("select id, total_race_wins, total_pole_positions, total_championship_wins "
+                              "from f1db.engine_manufacturer")).all()
+    assert [(i, got.get(i), (w, p, t)) for i, w, p, t in want if got.get(i) != (w, p, t)][:5] == []
