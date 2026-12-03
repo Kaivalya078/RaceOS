@@ -67,3 +67,7 @@ desktop.ini
 # Generated site data
 web/public/data/
 .playwright-mcp/
+
+cache/f1db/
+web/data/
+web/public/flags/

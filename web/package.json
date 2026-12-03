@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/copy-flags.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "postbuild": "node scripts/flatten-segments.mjs"
+    "postbuild": "node scripts/strip-rsc.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",
@@ -23,6 +24,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "flag-icons": "^7.6.0",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

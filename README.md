@@ -56,6 +56,7 @@ python -m fastf1 auth f1tv --authenticate
 .venv/Scripts/python ingest_season.py 2025   # a whole season; already-ingested sessions are skipped
 
 # 3. Export and build the site
+.venv/Scripts/python load_f1db.py   # history: load the pinned F1DB release (version in app/history/__init__.py)
 .venv/Scripts/python export.py --out web/public/data
 cd web && npm install && npm run build       # static site in web/out/
 npx serve out                                # preview locally

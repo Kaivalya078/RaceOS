@@ -34,7 +34,7 @@ export default async function Strategy(props: PageProps<"/[year]/[round]/[sessio
     .filter((l) => l.points.length > 1);
 
   return (
-    <main className="wrap">
+    <main className="wrap" data-section="season">
       <Hero
         crumb={<>Round {r.round} <b>/ {r.location}</b> / {SESSION_LABEL[session]}, {fmtDate(s.date)}</>}
         name={s.name} story={s.story} circuit={s.circuit} location={r.location}
