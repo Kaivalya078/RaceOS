@@ -43,7 +43,7 @@ def _usable(laps: pd.DataFrame) -> pd.DataFrame:
     return laps[ok]
 
 
-def _solve(d, comps, cliffs, group, N, fuel):
+def _solve(d, comps, cliffs, group, N, fuel, offsets=True):
     """Least squares with one intercept per group; returns (coef dict, sse)."""
     g = pd.get_dummies(d[group]).astype(float)
     cols = {f"g:{k}": g[k].to_numpy() for k in g.columns}
@@ -56,7 +56,7 @@ def _solve(d, comps, cliffs, group, N, fuel):
     age = d.tyre_age.to_numpy(float)
     for i, c in enumerate(comps):
         m = (d.compound == c).to_numpy(float)
-        if i:  # comps[0] is the reference compound, offset 0
+        if i and offsets:  # comps[0] is the reference compound, offset 0
             cols[f"off:{c}"] = m
         cols[f"deg:{c}"] = m * age
         if c in cliffs:
@@ -76,20 +76,23 @@ def fit_laps(laps: pd.DataFrame, N: int, fuel: float | None = None, group: str =
     n = d.compound.value_counts()
     # ponytail: offsets are relative to MEDIUM, or to the most-run compound when nobody ran a Medium
     comps = ["MEDIUM"] * ("MEDIUM" in n) + [c for c in n.index if c != "MEDIUM"]
+    # one compound per group (a practice run): the intercepts swallow the offsets, and runs are too short to
+    # show a cliff, so only wear is learnt
+    offsets = bool((d.groupby(group).compound.nunique() > 1).any())
     cliffs: dict[str, float] = {}
-    coef, sse = _solve(d, comps, cliffs, group, N, fuel)
-    for c in comps:
+    coef, sse = _solve(d, comps, cliffs, group, N, fuel, offsets)
+    for c in comps if offsets else []:
         top = d.tyre_age[d.compound == c].max()
         best = None
         for L in CLIFF_AGES:
             if L > top - 3:
                 break
-            k, s = _solve(d, comps, {**cliffs, c: L}, group, N, fuel)
+            k, s = _solve(d, comps, {**cliffs, c: L}, group, N, fuel, offsets)
             if k[f"cliff:{c}"] > 0 and s < sse * (1 - CLIFF_GAIN) and (best is None or s < best[1]):
                 best = (L, s, k)
         if best:
             cliffs[c], sse, coef = best[0], best[1], best[2]
-    tyres = {c: Tyre(offset=float(coef.get(f"off:{c}", 0.0)), deg=float(coef[f"deg:{c}"]),
+    tyres = {c: Tyre(offset=float(coef.get(f"off:{c}", 0.0)) if offsets else np.nan, deg=float(coef[f"deg:{c}"]),
                      cliff_age=float(cliffs.get(c, NO_CLIFF)), cliff_k=float(coef.get(f"cliff:{c}", 0.0)),
                      laps=int(n[c])) for c in comps}
     base = float(np.median([v for k, v in coef.items() if k.startswith("g:")]))
@@ -121,7 +124,8 @@ def _blend(p: Tyre, w: Tyre | None) -> Tyre:
         cliff = (w.cliff_age, w.cliff_k)
     else:
         cliff = (mix(p.cliff_age, w.cliff_age), mix(p.cliff_k, w.cliff_k))
-    return Tyre(offset=mix(p.offset, w.offset), deg=mix(p.deg, w.deg), cliff_age=cliff[0], cliff_k=cliff[1],
+    return Tyre(offset=p.offset if np.isnan(w.offset) else mix(p.offset, w.offset), deg=mix(p.deg, w.deg),
+                cliff_age=cliff[0], cliff_k=cliff[1],
                 laps=p.laps + w.laps)
 
 

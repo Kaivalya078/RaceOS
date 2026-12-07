@@ -82,3 +82,16 @@ def test_shrink_keeps_prior_cliff_when_practice_saw_none():
     prior = fit({"SOFT": Tyre(-0.6, 0.1, 18, 0.05, 300)})
     s = shrink(prior, fit(tyres(SOFT=(-0.6, 0.1, 100))), DEFAULT)
     assert s.tyres["SOFT"].cliff_age == 18 and s.tyres["SOFT"].cliff_k == 0.05
+
+
+def test_one_compound_per_group_leaves_offsets_unknown():
+    d = synth().assign(run=lambda x: x.abbr + "-" + x.stint_number.astype(str))
+    f = fit_laps(d, N, fuel=0.05, group="run")
+    assert all(np.isnan(t.offset) and t.cliff_k == 0 for t in f.tyres.values())
+    assert f.tyres["HARD"].deg == pytest.approx(0.03, rel=0.2)
+
+
+def test_shrink_unknown_offset_takes_prior():
+    prior = fit(tyres(SOFT=(-0.6, 0.10, 300)))
+    s = shrink(prior, fit({"SOFT": Tyre(np.nan, 0.2, 99, 0, PRIOR_LAPS)}), DEFAULT)
+    assert s.tyres["SOFT"].offset == pytest.approx(-0.6) and s.tyres["SOFT"].deg == pytest.approx(0.15)

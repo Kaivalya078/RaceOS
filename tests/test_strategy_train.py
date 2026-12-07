@@ -74,3 +74,18 @@ def test_verdicts_penalty_stop_not_a_compound_change():
     d.loc[d.lap_number == 36, "pit_out_time"] = 2.0
     v = verdicts(d, fit(), 50)[0]
     assert v["stop_laps"] == [20] and v["compounds"] == ["MEDIUM", "HARD"] and v["lost_s"] is not None
+
+
+def test_verdicts_when_a_compound_was_never_raced():
+    f = fit()
+    f.tyres.pop("SOFT")
+    d = drive("A", (("MEDIUM", 1, 20), ("HARD", 2, 50)), 50)
+    assert verdicts(d, f, 50)[0]["lost_s"] is not None
+
+
+def test_clean_runs_drops_cool_down_laps():
+    from app.strategy.train import clean_runs
+    r = pd.DataFrame({"run": [1] * 7 + [2] * 5,
+                      "lap_time": [90, 90.2, 95, 90.1, 90.3, 90.2, 90.4] + [80, 85, 90, 95, 99]})
+    k = clean_runs(r)
+    assert k.lap_time.tolist() == [90, 90.2, 90.1, 90.3, 90.2, 90.4]

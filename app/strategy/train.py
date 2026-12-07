@@ -19,11 +19,12 @@ from app.predictor.data import abbr_map, history_rows, next_race_rows
 from app.predictor.practice import _long_runs
 from app.strategy.data import DRY, green, is_wet, lap_flags, load_laps, race_length, stints, stops
 from app.strategy.model import Fit, Tyre, fit_laps, lap_time, sc_rates, shrink
-from app.strategy.plans import SC_FACTOR, VSC_FACTOR, families, green_costs, plan_time, simulate
+from app.strategy.plans import MIN_STINT, SC_FACTOR, VSC_FACTOR, families, green_costs, plan_time, simulate
 
 OUT = Path("data/strategy")
 FROM = 2023  # the first season with a previous year to learn from
 MIN_SC_RACES = 3  # fewer earlier races at a track than this: use the rate over all earlier races
+RUN_TOL = 0.5  # practice long-run laps further than this from the run's median are cool-down or push laps
 
 
 def _pit_loss(st: pd.DataFrame) -> float:
@@ -60,6 +61,12 @@ def _median_fit(fits: list[Fit], N: int, rates: tuple[float, float], pit: float)
                p_sc=rates[0], p_vsc=rates[1], N=N)
 
 
+def clean_runs(runs: pd.DataFrame) -> pd.DataFrame:
+    """Practice long runs without cool-down or push laps; runs left shorter than MIN_STINT laps are dropped."""
+    k = runs[(runs.lap_time - runs.groupby("run").lap_time.transform("median")).abs() <= RUN_TOL]
+    return k[k.groupby("run").lap_time.transform("size") >= MIN_STINT]
+
+
 def before_fit(race_key, practice: pd.DataFrame, history: dict) -> Fit | None:
     """The forecast for one race: that weekend's practice long runs shrunk toward earlier races at the track,
     else toward the median of all earlier races. Never reads the race's own laps."""
@@ -85,7 +92,7 @@ def before_fit(race_key, practice: pd.DataFrame, history: dict) -> Fit | None:
         prior = replace(prior, pit_loss=_pit_loss(pd.concat([history["stops"][k] for k in same])),
                         p_sc=rates[0], p_vsc=rates[1])
     pr = practice[(practice["year"] == race_key[0]) & (practice["round"] == race_key[1])]
-    runs = _long_runs(pr) if len(pr) else pr
+    runs = clean_runs(_long_runs(pr)) if len(pr) else pr
     weekend = fit_laps(runs, N, fuel=(prior or default).fuel, group="run") if len(runs) else None
     return replace(shrink(prior, weekend, default), N=N)
 
@@ -103,6 +110,8 @@ def best_time(fit: Fit, neutral: dict[int, str]) -> float:
         save[lap] = fit.pit_loss * (1 - SC_FACTOR if "sc" in kind else 1 - VSC_FACTOR if "vsc" in kind else 0)
     best = np.inf
     for fam in families(fit.N):
+        if not set(fam) <= set(fit.tyres):
+            continue  # a compound nobody raced
         s, cost = green_costs(fit, fam)
         if len(cost):
             best = min(best, float((cost - save[s].sum(1)).min()))
