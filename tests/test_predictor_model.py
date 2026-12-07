@@ -1,3 +1,4 @@
+import json
 import math
 
 import numpy as np
@@ -11,6 +12,7 @@ from app.predictor.model import (
     calibration,
     fit,
     group_weights,
+    pl_nll,
     predict,
     prob_metrics,
     race_metrics,
@@ -91,3 +93,35 @@ def test_metrics_for_a_perfect_prediction_and_the_baselines():
     assert baseline_order(g, "qpos") == ["b", "c", "a"]
     assert baseline_order(g, "fp_best_pct") == ["a", "b", "c"]
     assert baseline_order(g, "prev_order") == ["c", "a", "b"]
+
+
+LIN = Config(kind="linear", lam=1.0, K=1)
+
+
+def test_linear_pl_learns_grid_order():
+    df = synthetic()
+    p = predict(fit(df[df.race_id < 35], SAT, LIN), df[df.race_id >= 35], SAT, 1.0)
+    for _rid, g in p.groupby("race_id"):
+        assert abs(g.p_win.sum() - 1) < 1e-9
+        assert race_metrics(list(g.sort_values("pred_pos").driver_id),
+                            list(g.sort_values("order").driver_id))["rho"] > 0.9
+    assert all(set(w) <= set(PHRASE.values()) for w in p.why)
+
+
+def test_linear_pl_gradient_matches_numeric():
+    rng = np.random.default_rng(0)
+    races = [rng.normal(size=(6, 3)) for _ in range(4)]
+    w = rng.normal(size=3)
+    f, g = pl_nll(w, races, lam=0.5, K=3)
+    eps = 1e-6
+    num = [(pl_nll(w + eps * np.eye(3)[i], races, 0.5, 3)[0] - pl_nll(w - eps * np.eye(3)[i], races, 0.5, 3)[0])
+           / (2 * eps) for i in range(3)]
+    assert np.allclose(g, num, atol=1e-5)
+
+
+def test_linear_save_model(tmp_path):
+    df = synthetic()
+    m = fit(df, SAT, LIN)
+    m.save_model(tmp_path / "m.json")
+    saved = json.loads((tmp_path / "m.json").read_text())
+    assert set(saved["weights"]) == set(SAT)

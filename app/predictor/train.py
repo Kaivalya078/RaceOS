@@ -39,6 +39,9 @@ FOLDS = [2022, 2023, 2024]
 GRID = {"max_depth": [3, 5], "learning_rate": [0.05, 0.1], "n_estimators": [200, 400],
         "objective": ["rank:pairwise", "rank:ndcg"], "half_life": [2, 4, math.inf]}
 CALLS = {"fri": FRI, "sat": SAT}
+TRAIN_FROM = {"fri": 2000, "sat": 2000}
+LINEAR_GRID = {"kind": ["linear"], "lam": [0.3, 1.0, 3.0], "K": [1, 3]}
+MODEL_GRID = {"fri": LINEAR_GRID, "sat": GRID}  # Friday: linear Plackett-Luce; Saturday: XGBoost ranker
 BASELINES = {"fri": {"fastest": "fp_best_pct", "prev": "prev_order"}, "sat": {"grid": "grid", "quali": "qpos"}}
 
 
@@ -87,15 +90,22 @@ def _won(p: pd.DataFrame) -> np.ndarray:
     return (p.order == p.order.min()).to_numpy().astype(int)
 
 
-def tune(df: pd.DataFrame, feats: list[str], name: str) -> Config:
-    """Grid search over GRID; score = mean validation rank correlation over FOLDS (tie: winner log-loss)."""
+def _scope(df: pd.DataFrame, call: str) -> pd.DataFrame:
+    return df[df.year >= TRAIN_FROM[call]]
+
+
+def tune(df: pd.DataFrame, feats: list[str], name: str, grid: dict) -> Config:
+    """Grid search over GRID; score = mean validation winner log-loss over FOLDS (tie: rank correlation).
+    Folds with no earlier training data are skipped."""
     print(f"\n== Tuning {name} ({len(list(itertools.product(*GRID.values())))} configs x {len(FOLDS)} folds) ==")
     best = None
-    for vals in itertools.product(*GRID.values()):
-        cfg = Config(**dict(zip(GRID, vals, strict=True)))
+    for vals in itertools.product(*grid.values()):
+        cfg = Config(**dict(zip(grid, vals, strict=True)))
         scores, winners, rhos = [], [], []
         for y in FOLDS:
             train, val = fold_split(df, y)
+            if train.empty:
+                continue
             m = fit(train, feats, cfg)
             v = val.assign(score=m.predict(val[feats]))
             for _rid, g in v.groupby("race_id"):
@@ -107,10 +117,12 @@ def tune(df: pd.DataFrame, feats: list[str], name: str) -> Config:
                             for s, w in zip(scores, winners, strict=True)]))
         rho = float(np.nanmean(rhos))
         mark = ""
-        if best is None or (rho, -ll) > (best[0], -best[1]):
+        if best is None or (-ll, rho) > (-best[1], best[0]):
             best, mark = (rho, ll, replace(cfg, T=T)), "  <- best so far"
-        print(f"  depth {cfg.max_depth} lr {cfg.learning_rate:<4} trees {cfg.n_estimators} {cfg.objective:<13} "
-              f"half-life {cfg.half_life:<3}  rho {rho:.3f}  winner log-loss {ll:.3f}  T {T:.2f}{mark}")
+        desc = (f"linear L2 {cfg.lam:<4} top-{cfg.K}" if cfg.kind == "linear" else
+                f"depth {cfg.max_depth} lr {cfg.learning_rate:<4} trees {cfg.n_estimators} {cfg.objective:<13} "
+                f"half-life {cfg.half_life:<3}")
+        print(f"  {desc}  rho {rho:.3f}  winner log-loss {ll:.3f}  T {T:.2f}{mark}")
     print(f"  best {name}: {asdict(best[2])}")
     return best[2]
 
@@ -174,10 +186,10 @@ def main(argv=None) -> None:
         best = {k: Config(**v) for k, v in old["best"].items()}
         print("\n== Tuning skipped (--quick): using saved settings ==")
     else:
-        best = {call: tune(done, feats, call) for call, feats in CALLS.items()}
+        best = {call: tune(_scope(done, call), feats, call, MODEL_GRID[call]) for call, feats in CALLS.items()}
 
     print(f"\n== Test: every {TEST_YEARS[0]}-{TEST_YEARS[-1]} race, trained only on races before it ==")
-    preds = {call: test(done, feats, best[call]) for call, feats in CALLS.items()}
+    preds = {call: test(_scope(done, call), feats, best[call]) for call, feats in CALLS.items()}
     info = done.drop_duplicates("race_id").set_index("race_id")
     races = []
     for rid, sat in sorted(preds["sat"].items(), key=lambda kv: info.loc[kv[0], "date"]):
@@ -202,7 +214,7 @@ def main(argv=None) -> None:
     for call, feats in CALLS.items():
         no_p = [f for f in feats if f not in PRACTICE]
         ablation[f"{call}_no_practice"] = _avg([race_metrics(_order(p), _actual(p))
-                                                for p in test(done, no_p, best[call]).values()])
+                                                for p in test(_scope(done, call), no_p, best[call]).values()])
         a, m = ablation[f"{call}_no_practice"], out["summary"][call]["model"]
         print(f"  {call.upper()}: with practice winner {m['winner']}% rho {m['rho']}  |  "
               f"without winner {a['winner']}% rho {a['rho']}")
@@ -210,7 +222,7 @@ def main(argv=None) -> None:
     nxt_json = None
     if nxt and calls:
         nd = df[df.race_id == nxt["race_id"]]
-        fri = predict(fit(done, FRI, best["fri"]), nd, FRI, best["fri"].T).sort_values("pred_pos")
+        fri = predict(fit(_scope(done, "fri"), FRI, best["fri"]), nd, FRI, best["fri"].T).sort_values("pred_pos")
         sat = predict(fit(done, SAT, best["sat"]), nd, SAT, best["sat"].T) if "sat" in calls else None
         nxt_json = {**{k: nxt[k] for k in ("race_id", "year", "round", "date")}, "calls": calls,
                     "rows": race_rows(fri, sat)}
@@ -218,7 +230,7 @@ def main(argv=None) -> None:
 
     OUT.mkdir(parents=True, exist_ok=True)
     for call, feats in CALLS.items():
-        fit(done, feats, best[call]).save_model(OUT / f"{call}.json")
+        fit(_scope(done, call), feats, best[call]).save_model(OUT / f"{call}.json")
     results = {"trained_at": datetime.now().isoformat(timespec="seconds"),
                "best": {k: asdict(v) for k, v in best.items()}, **out, "ablation": ablation, "races": races,
                "next": nxt_json}
