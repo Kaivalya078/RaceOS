@@ -10,7 +10,6 @@ HISTORY = ["d_form5", "t_form5", "d_dnf20", "t_dnf20", "d_circuit", "field", "tm
 QUALI = ["grid", "qpos", "gap_pct"]
 FRI = HISTORY + PRACTICE
 SAT = HISTORY + PRACTICE + QUALI
-FEATURES = SAT  # ponytail: alias until model.py/run.py move to FRI/SAT (plan tasks 4 and 6)
 ERAS = [2009, 2014, 2017, 2022, 2026]
 
 
