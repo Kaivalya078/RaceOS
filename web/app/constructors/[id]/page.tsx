@@ -48,7 +48,7 @@ export default async function ConstructorPage(props: PageProps<"/constructors/[i
                 <tr key={s.year}>
                   <td><a href={`/${s.year}/`}>{s.year}</a></td>
                   <td>{s.engines.map(nameOf).join(", ")}</td>
-                  <td className="hide-sm">{s.drivers.map((d, i) => <span key={d}>{i > 0 && ", "}<Flag cc={ccOf(d)} /><a href={`/drivers/${d}/`}>{nameOf(d)}</a></span>)}</td>
+                  <td className="hide-sm wrap">{s.drivers.map((d, i) => <span key={d}>{i > 0 && ", "}<Flag cc={ccOf(d)} /><a href={`/drivers/${d}/`}>{nameOf(d)}</a></span>)}</td>
                   <td className="n">{s.pos ?? "–"}</td>
                   <td className="n">{s.pts ?? ""}</td>
                 </tr>
