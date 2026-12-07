@@ -1,6 +1,6 @@
 import Flag from "@/components/Flag";
 import TeamBadge, { Stripe } from "@/components/TeamBadge";
-import Weekend, { type Podium, type WRound } from "@/components/Weekend";
+import Weekend, { type Opener, type Podium, type WRound } from "@/components/Weekend";
 import { pageMeta } from "@/lib/data";
 import { ccOf, getPrediction, getPredictor, getRace, getSeason, getSeasons, nameOf, type HSeason } from "@/lib/history";
 import { liveBattles, maxLeft, ranges } from "@/lib/hopium";
@@ -30,6 +30,10 @@ function teaser(s: HSeason): { text: string; anchor: string } | null {
   return null;
 }
 
+// Update once a year when F1 publishes the next calendar; ignored once that season is in the data.
+const OPENER: Opener = { year: 2027, name: "Bahrain Grand Prix", cc: "bh", circuit: "Bahrain International Circuit",
+  start: "2027-03-12", end: "2027-03-14" };
+
 export default function Live() {
   const year = getSeasons().at(-1)!.year;
   const s = getSeason(year);
@@ -51,7 +55,7 @@ export default function Live() {
       <h1 className="sr-only">RaceOS live</h1>
       <div className="live">
         <div className="live-col">
-          <Weekend year={year} rounds={rounds} podium={podium} />
+          <Weekend year={year} rounds={rounds} podium={podium} opener={OPENER} />
           {nx && pred && (
             <div className="panel next-pred">
               <div className="k">Prediction · {nx.name}</div>

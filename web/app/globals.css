@@ -265,6 +265,7 @@ td.best { font-weight: 700; color: var(--paint); }
 .cd span { text-align: center; }
 .cd b { display: block; font-size: 44px; font-weight: 850; font-stretch: 112%; line-height: 1; font-variant-numeric: tabular-nums; }
 .cd small { color: var(--gravel); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+.opener { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
 .cd-live { font-size: 22px; font-weight: 800; color: var(--kerb); margin: 8px 0; }
 .ses { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
 .ses th { text-align: left; color: var(--gravel); font-weight: 500; font-size: 12px; padding: 4px 0; }
