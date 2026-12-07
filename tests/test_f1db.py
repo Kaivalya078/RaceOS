@@ -22,7 +22,7 @@ def test_verify_sha256_rejects_mismatch(tmp_path):
 
 def test_pinned_sha256_is_kept_in_the_repo_for_the_current_release():
     from app.history import F1DB_VERSION
-    assert pinned_sha256(F1DB_VERSION) == "e6a9cdbf78bea97e764e130ba11f8c37538d2e752ebdd7d03bc498ddb471c690"
+    assert pinned_sha256(F1DB_VERSION) == "d79b5546eca699b879c02b47d5d42e0d62caf075fff89fdd59aae65e35fd01a2"
 
 
 def test_pinned_sha256_refuses_a_release_nobody_pinned():

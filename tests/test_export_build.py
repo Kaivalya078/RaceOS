@@ -127,3 +127,9 @@ def test_practice_rows_keep_drivers_without_a_timed_lap():
 def test_reference_lap_skips_fastest_without_telemetry():
     assert reference_lap([(11, 82.1), (12, 82.2), (13, 82.3)], {12, 13}) == 12
     assert reference_lap([(11, 82.1)], set()) is None
+
+
+def test_site_sessions_drops_training_seasons():
+    from export import site_sessions
+    df = pd.DataFrame({"year": [2018, 2024, 2025, 2026]})
+    assert site_sessions(df)["year"].tolist() == [2025, 2026]

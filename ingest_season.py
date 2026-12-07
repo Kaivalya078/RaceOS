@@ -1,6 +1,7 @@
 """Ingest every finished session of a season, one weekend after another. Resumable.
 
-Usage: python ingest_season.py <year> [--force]
+Usage: python ingest_season.py <year> [--force] [--laps-only]
+  --laps-only  laps + weather, no telemetry (training seasons, not shown on the site)
 """
 import sys
 import time
@@ -25,7 +26,7 @@ def main() -> int:
     for rnd in rounds:
         print(f"\n[{year} round {rnd}/{rounds[-1]}]")
         try:
-            ingest_weekend(year, rnd, force="--force" in sys.argv)
+            ingest_weekend(year, rnd, force="--force" in sys.argv, laps_only="--laps-only" in sys.argv)
         except AuthExpired:
             print(AUTH_MESSAGE)
             return 2

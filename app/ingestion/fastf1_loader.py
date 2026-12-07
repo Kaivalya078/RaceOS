@@ -101,12 +101,17 @@ def ingested(year: int, rnd: int) -> set[str]:
         return set(rows)
 
 
-def ingest_session(year: int, rnd: int, session_name: str) -> int:
-    """Load one session and replace its rows. Returns session_id."""
+def load_kwargs(laps_only: bool) -> dict:
+    """Messages stay on in laps-only mode: race control is what marks track-limits-deleted laps."""
+    return {"laps": True, "telemetry": not laps_only, "weather": True, "messages": True}
+
+
+def ingest_session(year: int, rnd: int, session_name: str, laps_only: bool = False) -> int:
+    """Load one session and replace its rows. Returns session_id. laps_only skips telemetry and corners."""
     _cache()
     slug = session_slug(session_name)
     s = fastf1.get_session(year, rnd, session_name)
-    s.load(laps=True, telemetry=True, weather=True, messages=True)
+    s.load(**load_kwargs(laps_only))
     try:
         laps = s.laps
     except Exception:
@@ -119,10 +124,10 @@ def ingest_session(year: int, rnd: int, session_name: str) -> int:
     ev = s.event
     results = result_rows(s.results, 0)
     lrows = lap_rows(laps, 0)
-    fastest = fastest_lap_numbers(laps)
+    fastest = {} if laps_only else fastest_lap_numbers(laps)
 
     ci = s.get_circuit_info()
-    ref_lap = laps.pick_fastest()
+    ref_lap = None if laps_only else laps.pick_fastest()
     corners = corner_rows(ci.corners, ref_lap.get_telemetry()) if ref_lap is not None else []
 
     with engine().begin() as c:
@@ -171,7 +176,7 @@ def ingest_session(year: int, rnd: int, session_name: str) -> int:
     return sid
 
 
-def ingest_weekend(year: int, rnd: int, force: bool = False, only: str | None = None) -> None:
+def ingest_weekend(year: int, rnd: int, force: bool = False, only: str | None = None, laps_only: bool = False) -> None:
     _cache()
     event = fastf1.get_event(year, rnd)
     todo = sessions_to_ingest(event, datetime.now(timezone.utc).replace(tzinfo=None), ingested(year, rnd), force)
@@ -181,7 +186,7 @@ def ingest_weekend(year: int, rnd: int, force: bool = False, only: str | None = 
         if i:
             time.sleep(PAUSE_S)
         try:
-            ingest_session(year, rnd, _session_name(event, slug))
+            ingest_session(year, rnd, _session_name(event, slug), laps_only)
         except Exception as e:
             if is_auth_error(e):
                 raise AuthExpired(AUTH_MESSAGE) from e

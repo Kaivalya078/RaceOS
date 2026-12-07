@@ -108,9 +108,15 @@ def export_session(e, s: dict, out: Path) -> dict:
     return {"slug": slug, "date": s["session_date"]}
 
 
+SITE_FROM_YEAR = 2025  # older seasons are laps-only training data for the predictor
+
+
+def site_sessions(sessions: pd.DataFrame) -> pd.DataFrame:
+    return sessions[sessions["year"] >= SITE_FROM_YEAR]
+
 def main(out: Path) -> None:
     e = create_engine(os.environ["SYNC_DATABASE_URL"])
-    sessions = pd.read_sql("select * from sessions order by year, round_number, session_date", e)
+    sessions = site_sessions(pd.read_sql("select * from sessions order by year, round_number, session_date", e))
     if out.exists():
         shutil.rmtree(out)
     seasons: dict[int, dict] = {}
