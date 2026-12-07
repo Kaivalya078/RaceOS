@@ -339,5 +339,7 @@ ul.plain.tight li { padding: 2px 0; border: 0; }
 .down { color: #ff8a80; font-size: 12px; }
 .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 12px; align-items: center; max-width: 640px; }
 .bars .bar { height: 10px; background: var(--kerb); border-radius: 2px; }
+.pred-head { font-size: 17px; font-weight: 500; margin: 12px 0 6px; }
+.pred-head .up, .pred-head .down { font-size: inherit; }
 .next-pred ol { margin: 6px 0 8px; padding-left: 22px; }
 .next-pred li { padding: 2px 0; }

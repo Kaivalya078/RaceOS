@@ -61,7 +61,7 @@ export default function RaceTabs({ race, names, flags, prediction }: {
             ))}</tbody>
           </table>
         )}
-        {open === "prediction" && prediction && <PredictionTable p={prediction} names={names} flags={flags} />}
+        {open === "prediction" && prediction && <PredictionTable p={prediction} names={names} flags={flags} sprint={race.sprint.length > 0} />}
         {open === "qualifying" && (
           <table className="rounds">
             <thead><tr><th aria-hidden /><th className="n">Pos</th><th>Driver</th><th className="hide-sm">Constructor</th>

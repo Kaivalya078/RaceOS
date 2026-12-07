@@ -1,97 +1,53 @@
-"""Export step: F1DB history (+ Project 1 qualifying for the next race) → walk-forward predictions → JSON."""
+"""Export step: data/predictor/results.json (from `python -m app.predictor.train`) -> site JSON. Never trains."""
 import json
 import time
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
+from app.predictor.model import race_metrics
 
-from app.predictor.features import build_features
-from app.predictor.model import baseline_order, fit, importance, predict, race_metrics, walk_forward
-
-TRAIN_FROM = 2000
-PREDICT_YEARS = [2025, 2026]
+RESULTS = Path("data/predictor/results.json")
+SURE = 0.6
 
 
-def _rows(e, sql: str) -> list[dict]:
-    return pd.read_sql(sql, e).replace({np.nan: None}).to_dict("records")
+def _top(rows: list[dict], call: str) -> dict | None:
+    have = [r for r in rows if r[call]]
+    if not have:
+        return None
+    r = min(have, key=lambda r: r[call]["pos"])  # the call is P1, same as the table and the CLI
+    return {"driver": r["driver"], "p": r[call]["p_win"]}
 
 
-def history_rows(e) -> list[dict]:
-    """One row per driver per started Grand Prix since TRAIN_FROM (best row if a car was shared)."""
-    rows = _rows(e, f"""
-        select r.race_id, x.date::text date, x.year, x.round, x.circuit_id, r.driver_id, r.constructor_id,
-               r.race_grid_position_number grid, r.race_qualification_position_number qpos,
-               least(q.qualifying_time_millis, q.qualifying_q1_millis, q.qualifying_q2_millis,
-                     q.qualifying_q3_millis) qtime_ms,
-               r.position_display_order "order", r.position_number is not null classified
-        from f1db.race_data r join f1db.race x on x.id = r.race_id
-        left join f1db.race_data q on q.race_id = r.race_id and q.driver_id = r.driver_id
-                                   and q.type = 'QUALIFYING_RESULT'
-        where r.type = 'RACE_RESULT' and x.year >= {TRAIN_FROM}
-          and r.position_text not in ('DNS', 'DNQ', 'DNPQ', 'DNP', 'EX')""")
-    best = {}
-    for r in rows:
-        k = (r["race_id"], r["driver_id"])
-        if k not in best or r["order"] < best[k]["order"]:
-            best[k] = r
-    return list(best.values())
+def _by(rows: list[dict], key) -> list[str]:
+    return [r["driver"] for r in sorted(rows, key=key)]
 
 
-def next_race_rows(e) -> tuple[dict | None, list[dict]]:
-    """The first F1DB race without results, if Project 1 has ingested its qualifying: rows with order None."""
-    race = next(iter(_rows(e, """
-        select x.id race_id, x.date::text date, x.year, x.round, x.circuit_id from f1db.race x
-        where not exists (select 1 from f1db.race_data d where d.race_id = x.id and d.type = 'RACE_RESULT')
-        order by x.date limit 1""")), None)
-    if not race:
-        return None, []
-    quali = _rows(e, f"""
-        select x.driver_id code, x.position,
-               coalesce(least(x.q1_s, x.q2_s, x.q3_s),  -- some sessions lack Q times: fastest lap instead
-                        (select min(l.lap_time) from laps l where l.session_id = s.session_id
-                                                             and l.driver_id = x.driver_id)) best_s
-        from results x
-        join sessions s on s.session_id = x.session_id
-        where s.year = {race['year']} and s.round_number = {race['round']} and s.session_type = 'q'""")
-    if not quali:
-        return race, []
-    who = {r["abbreviation"]: r for r in _rows(e, f"""
-        select distinct on (d.abbreviation) d.abbreviation, d.id driver_id, r.constructor_id
-        from f1db.race_data r join f1db.race x on x.id = r.race_id join f1db.driver d on d.id = r.driver_id
-        where x.year = {race['year']} and r.type = 'RACE_RESULT' order by d.abbreviation, x.date desc""")}
-    rows = []
-    for q in quali:
-        if q["code"] not in who:
-            print(f"  warning: predictor: no F1DB driver for {q['code']}; skipping the next-race prediction")
-            return race, []
-        rows.append({**race, "driver_id": who[q["code"]]["driver_id"],
-                     "constructor_id": who[q["code"]]["constructor_id"], "grid": q["position"], "qpos": q["position"],
-                     "qtime_ms": q["best_s"] * 1000 if q["best_s"] else None, "order": None, "classified": None})
-    return race, rows
-
-
-def _race_json(p: pd.DataFrame, info: dict) -> dict:
-    p = p.sort_values("pred_pos")
-    done = p.order.notna().all()
-    out = {"race": info, "rows": [
-        {"driver": r.driver_id, "team": r.constructor_id, "grid": int(r.grid),
-         "qpos": None if pd.isna(r.qpos) else int(r.qpos), "pred": int(r.pred_pos),
-         "p_podium": round(float(r.p_podium), 3), "p_points": round(float(r.p_points), 3),
-         "actual": None if pd.isna(r.order) else int(r.order)} for r in p.itertuples()]}
-    if done:
-        actual = list(p.sort_values("order").driver_id)
-        out["metrics"] = {"model": race_metrics(list(p.driver_id), actual),
-                          "grid": race_metrics(baseline_order(p, "grid"), actual),
-                          "quali": race_metrics(baseline_order(p, "qpos"), actual)}
-    return out
-
-
-def _summary(races: list[dict]) -> dict:
-    def avg(kind, k):
-        return round(float(np.nanmean([r["metrics"][kind][k] for r in races])), 3)
-    return {kind: {"winner": round(100 * avg(kind, "winner"), 1), "podium": avg(kind, "podium"),
-                   "mae": avg(kind, "mae"), "rho": avg(kind, "rho")} for kind in ("model", "grid", "quali")}
+def site_json(results: dict, by_race: dict) -> tuple[dict, dict[tuple[int, str], dict]]:
+    """predictor.json, and per-race pages keyed (year, slug)."""
+    ref = lambda rid: {k: by_race[rid][k] for k in ("year", "slug", "name")}  # noqa: E731
+    big = 999
+    pages, races, sure = {}, [], {c: {"n": 0, "hit": 0} for c in ("fri", "sat")}
+    for r in results["races"]:
+        rows = sorted(r["rows"], key=lambda x: (x["sat"] or x["fri"])["pos"])
+        actual = _by(rows, lambda x: x["actual"] if x["actual"] is not None else big)
+        tops = {c: _top(rows, c) for c in ("fri", "sat")}
+        for c, t in tops.items():
+            if t and t["p"] >= SURE:
+                sure[c]["n"] += 1
+                sure[c]["hit"] += t["driver"] == actual[0]
+        metrics = {c: race_metrics(_by(rows, lambda x, c=c: x[c]["pos"]), actual) for c in ("fri", "sat")}
+        metrics["grid"] = race_metrics(_by(rows, lambda x: x["grid"] or big), actual)
+        pages[(by_race[r["race_id"]]["year"], by_race[r["race_id"]]["slug"])] = {
+            "race": ref(r["race_id"]), "calls": ["fri", "sat"], "rows": rows, "metrics": metrics}
+        races.append({**ref(r["race_id"]), "date": r["date"], **tops, "winner": actual[0]})
+    nxt = results.get("next")
+    if nxt:
+        rows = sorted(nxt["rows"], key=lambda x: (x["sat"] or x["fri"])["pos"])
+        pages[(by_race[nxt["race_id"]]["year"], by_race[nxt["race_id"]]["slug"])] = {
+            "race": ref(nxt["race_id"]), "calls": nxt["calls"], "rows": rows}
+    predictor = {"years": sorted({r["year"] for r in races}), "summary": results["summary"], "prob": results["prob"],
+                 "calibration": results["calibration"], "sure": sure, "races": races,
+                 "next": {**ref(nxt["race_id"]), "calls": nxt["calls"]} if nxt else None}
+    return predictor, pages
 
 
 def _write(path: Path, data) -> None:
@@ -99,28 +55,16 @@ def _write(path: Path, data) -> None:
     path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
 
 
-def export_predictions(e, out: Path, by_race: dict) -> int:
-    """Writes out/predictions/<year>/<slug>.json and out/predictor.json; returns the number of races predicted.
-    by_race: F1DB race id → {year, slug, name}."""
+def export_predictions(e, out: Path, by_race: dict, results: Path = RESULTS) -> int:
+    """Writes out/predictions/<year>/<slug>.json and out/predictor.json; returns the number of races tested.
+    by_race: F1DB race id -> {year, slug, name}. `e` is unused (kept so export.py's call stays the same)."""
+    if not results.exists():
+        raise SystemExit("predictor: no results; run python -m app.predictor.train")
     t0 = time.time()
-    nxt, nxt_rows = next_race_rows(e)
-    df = build_features(history_rows(e) + nxt_rows)
-    info = lambda rid: {k: by_race[rid][k] for k in ("year", "slug", "name")}  # noqa: E731
-    done = df[df.order.notna()]
-    races = []
-    for w in walk_forward(done, PREDICT_YEARS):
-        j = _race_json(w["rows"], info(w["race_id"]))
-        _write(out / "predictions" / str(j["race"]["year"]) / f"{j['race']['slug']}.json", j)
-        races.append({**j["race"], "date": w["date"], "metrics": j["metrics"]})
-    final = fit(done)
-    nxt_json = None
-    if nxt_rows:
-        j = _race_json(predict(final, df[df.race_id == nxt["race_id"]]), info(nxt["race_id"]))
-        _write(out / "predictions" / str(j["race"]["year"]) / f"{j['race']['slug']}.json", j)
-        nxt_json = j["race"]
-    _write(out / "predictor.json", {"trained_from": TRAIN_FROM, "years": PREDICT_YEARS, "races": races,
-                                    "summary": _summary(races), "importance": importance(final, done),
-                                    "next": nxt_json})
-    print(f"  predictor: {len(races)} races backtested{', next race predicted' if nxt_json else ''}"
-          f" in {time.time() - t0:.0f}s")
-    return len(races)
+    predictor, pages = site_json(json.loads(results.read_text(encoding="utf-8")), by_race)
+    for (year, slug), page in pages.items():
+        _write(out / "predictions" / str(year) / f"{slug}.json", page)
+    _write(out / "predictor.json", predictor)
+    print(f"  predictor: {len(predictor['races'])} races{', next race' if predictor['next'] else ''}"
+          f" ({time.time() - t0:.1f}s)")
+    return len(predictor["races"])
