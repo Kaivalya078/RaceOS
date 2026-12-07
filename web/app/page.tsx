@@ -58,10 +58,10 @@ export default function Live() {
           <Weekend year={year} rounds={rounds} podium={podium} opener={OPENER} />
           {nx && pred && (
             <div className="panel next-pred">
-              <div className="k">Prediction · {nx.name}</div>
-              <ol>{pred.rows.slice(0, 10).map((r) => (
+              <div className="k">{nx.calls.includes("sat") ? "Saturday call" : "Friday call"} · {nx.name}</div>
+              <ol>{pred.rows.slice(0, 5).map((r) => (
                 <li key={r.driver}><Flag cc={ccOf(r.driver)} /><a href={`/drivers/${r.driver}/`}>{nameOf(r.driver)}</a>
-                  <span className="mut"> · podium {Math.round(r.p_podium * 100)}%</span></li>
+                  <span className="mut"> · win {Math.round((r.sat ?? r.fri)!.p_win * 100)}%</span></li>
               ))}</ol>
               <a className="more" href={`/${nx.year}/${nx.slug}/#prediction`}>Full prediction →</a>
             </div>

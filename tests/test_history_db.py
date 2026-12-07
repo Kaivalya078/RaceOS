@@ -118,4 +118,5 @@ def test_predictor_backtests_every_run_2026_race():
                              "join f1db.race r on r.id = d.race_id "
                              "where r.year = 2026 and d.type = 'RACE_RESULT'")).scalar()
     assert sum(r["year"] == 2026 for r in p["races"]) == run
-    assert all(isinstance(v, float) and not math.isnan(v) for s in p["summary"].values() for v in s.values())
+    assert all(isinstance(v, float) and not math.isnan(v)
+               for call in p["summary"].values() for m in call.values() for v in m.values())

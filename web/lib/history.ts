@@ -105,13 +105,21 @@ export const getEngines = () => read<HEngineRow[]>("engine-index.json");
 export const getEngine = (id: string) => read<HEngine>("engines", `${id}.json`);
 export const engineParams = () => getEngines().map((e) => ({ id: e.id }));
 
-// Project 3 predictor (build-only, app/predictor/run.py)
+// Predictor (app/predictor/train.py -> results.json -> run.py)
 export type Metrics = { winner: number; podium: number; mae: number; rho: number };
-export type HPrediction = { race: RaceRef; rows: { driver: string; team: string; grid: number; qpos: number | null;
-  pred: number; p_podium: number; p_points: number; actual: number | null }[];
-  metrics?: { model: Metrics; grid: Metrics; quali: Metrics } };
-export type HPredictor = { trained_from: number; years: number[]; races: (RaceRef & { date: string; metrics: NonNullable<HPrediction["metrics"]> })[];
-  summary: { model: Metrics; grid: Metrics; quali: Metrics }; importance: [string, number][]; next: RaceRef | null };
+export type CallId = "fri" | "sat";
+export type HCall = { pos: number; p_win: number; p_podium: number; p_points: number; why: string[] };
+export type HRow = { driver: string; team: string; grid: number | null; qpos: number | null; actual: number | null;
+  dnf: boolean; fri: HCall | null; sat: HCall | null };
+export type HPrediction = { race: RaceRef; calls: CallId[]; rows: HRow[];
+  metrics?: { fri: Metrics; sat: Metrics; grid: Metrics } };
+type Top = { driver: string; p: number } | null;
+export type HPredictor = { years: number[];
+  summary: { fri: { model: Metrics; fastest: Metrics; prev: Metrics }; sat: { model: Metrics; grid: Metrics; quali: Metrics } };
+  prob: Record<CallId, { logloss: number; brier: number }>; calibration: Record<CallId, number[][]>;
+  sure: Record<CallId, { n: number; hit: number }>;
+  races: (RaceRef & { date: string; fri: Top; sat: Top; winner: string })[];
+  next: (RaceRef & { calls: CallId[] }) | null };
 export const getPredictor = () => read<HPredictor>("predictor.json");
 export function getPrediction(year: number, slug: string): HPrediction | null {
   return existsSync(path.join(ROOT, "predictions", String(year), `${slug}.json`))
