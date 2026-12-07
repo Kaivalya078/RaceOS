@@ -3,7 +3,7 @@ from datetime import datetime
 import pandas as pd
 from fastf1.exceptions import F1AuthError
 
-from app.ingestion.fastf1_loader import is_auth_error, sessions_to_ingest
+from app.ingestion.fastf1_loader import is_auth_error, load_kwargs, sessions_to_ingest
 
 
 def _event(names, dates):
@@ -39,3 +39,11 @@ def test_is_auth_error():
     assert is_auth_error(RuntimeError("No F1 account credentials entered"))
     assert is_auth_error(F1AuthError("token expired"))
     assert not is_auth_error(ValueError("boom"))
+
+
+def test_load_kwargs_full():
+    assert load_kwargs(False) == {"laps": True, "telemetry": True, "weather": True, "messages": True}
+
+
+def test_load_kwargs_laps_only_keeps_messages_for_validity():
+    assert load_kwargs(True) == {"laps": True, "telemetry": False, "weather": True, "messages": True}
