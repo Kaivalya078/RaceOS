@@ -48,3 +48,10 @@ def test_next_friday_only():
 def test_missing_results_exits(tmp_path: Path):
     with pytest.raises(SystemExit):
         export_predictions(None, tmp_path, BY_RACE, results=tmp_path / "nope.json")
+
+
+def test_called_driver_is_pos_1_not_max_p_win():
+    r = race(9, 0.5, True)
+    r["rows"][0]["sat"]["p_win"], r["rows"][1]["sat"]["p_win"] = 0.320, 0.324  # pos 1 has slightly lower p_win
+    pred, _ = site_json({**results(), "races": [r]}, {**BY_RACE, 9: {"year": 2025, "slug": "r9", "name": "R9"}})
+    assert pred["races"][0]["sat"]["driver"] == "a"

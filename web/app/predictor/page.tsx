@@ -25,7 +25,7 @@ export default function PredictorPage() {
           that only knew the races before it. Here is every call it made, and how often it was right.</p>
       </div></div>
       <dl className="facts">
-        <div><dt>Saturday winner calls</dt><dd>{hits("sat")}/{n} <small>pole won {count(s.sat.grid.winner, n)}</small></dd></div>
+        <div><dt>Saturday winner calls</dt><dd>{hits("sat")}/{n} <small>grid P1 won {count(s.sat.grid.winner, n)}</small></dd></div>
         <div><dt>Friday winner calls</dt><dd>{hits("fri")}/{n} <small>fastest in practice won {count(s.fri.fastest.winner, n)}</small></dd></div>
         <div><dt>When it was 60%+ sure</dt><dd>{sure.hit}/{sure.n} <small>Saturday calls came true</small></dd></div>
       </dl>

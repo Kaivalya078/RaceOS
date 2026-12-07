@@ -27,6 +27,7 @@ def _long_runs(d: pd.DataFrame) -> pd.DataFrame:
 
 
 def _slope(g: pd.DataFrame) -> float:
+    g = g.dropna(subset=["tyre_age"])  # a lap without tyre age still counts for pace, not for wear
     return float(np.polyfit(g.tyre_age, g["corr"], 1)[0]) if g.tyre_age.nunique() > 1 else np.nan
 
 

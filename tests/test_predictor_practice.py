@@ -62,3 +62,10 @@ def test_fp_laps_pct_max_is_one():
     df = practice_features(pd.DataFrame(laps("AAA", "fp1", [90.0] * 10) + laps("BBB", "fp1", [91.0] * 5)))
     assert df.fp_laps_pct.max() == 1.0
     assert row(df, "BBB").fp_laps_pct == 0.5
+
+
+def test_missing_tyre_age_in_long_run_does_not_crash():
+    rows = laps("AAA", "fp2", [95.0 + 0.1 * i for i in range(6)]) + laps("BBB", "fp2", [95.5] * 6)
+    rows[2]["tyre_age"] = None
+    df = practice_features(pd.DataFrame(rows))
+    assert np.isfinite(row(df, "AAA").lr_pace_pct)

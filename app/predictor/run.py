@@ -13,7 +13,7 @@ def _top(rows: list[dict], call: str) -> dict | None:
     have = [r for r in rows if r[call]]
     if not have:
         return None
-    r = max(have, key=lambda r: r[call]["p_win"])
+    r = min(have, key=lambda r: r[call]["pos"])  # the call is P1, same as the table and the CLI
     return {"driver": r["driver"], "p": r[call]["p_win"]}
 
 

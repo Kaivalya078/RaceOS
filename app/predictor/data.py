@@ -66,6 +66,7 @@ def next_race_rows(e) -> tuple[dict | None, list[dict], list[str]]:
         from f1db.race_data r join f1db.race x on x.id = r.race_id join f1db.driver d on d.id = r.driver_id
         where x.year = {race['year']} and r.type = 'RACE_RESULT' order by d.abbreviation, x.date desc""")}
     base = {**race, "order": None, "classified": None}
+    quali = []
     if "q" in types:
         quali = _rows(e, f"""
             select x.driver_id code, x.position,
@@ -74,6 +75,7 @@ def next_race_rows(e) -> tuple[dict | None, list[dict], list[str]]:
                                                                  and l.driver_id = x.driver_id)) best_s
             from results x join sessions s on s.session_id = x.session_id
             where s.year = {race['year']} and s.round_number = {race['round']} and s.session_type = 'q'""")
+    if quali:
         missing = [q["code"] for q in quali if q["code"] not in who]
         if missing:
             print(f"  warning: predictor: no F1DB driver for {', '.join(missing)}; no next-race prediction")

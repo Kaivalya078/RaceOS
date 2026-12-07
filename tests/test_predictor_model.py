@@ -125,3 +125,16 @@ def test_linear_save_model(tmp_path):
     m.save_model(tmp_path / "m.json")
     saved = json.loads((tmp_path / "m.json").read_text())
     assert set(saved["weights"]) == set(SAT)
+
+
+def test_pred_pos_follows_score_exactly_on_near_ties():
+    from app.predictor.model import LinearPL
+    n = 20
+    df = pd.DataFrame({"race_id": 0, "driver_id": [f"d{i}" for i in range(n)], "grid": 1.0,
+                       **{f: 0.0 for f in SAT}})
+    df["qpos"] = np.arange(n) * 1e-4  # near-tied scores, strictly ordered
+    m = LinearPL(1.0, 1)
+    m.feats, m.mu, m.sd = SAT, np.zeros(len(SAT)), np.ones(len(SAT))
+    m.w = np.array([1.0 if f == "qpos" else 0.0 for f in SAT])
+    p = predict(m, df, SAT, 1.0)
+    assert list(p.sort_values("pred_pos").driver_id) == list(p.sort_values("score", ascending=False).driver_id)

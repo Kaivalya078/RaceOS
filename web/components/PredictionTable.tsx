@@ -12,11 +12,11 @@ export default function PredictionTable({ p, names, flags, sprint }: {
   const nm = (d: string) => names[d] ?? d;
   const done = p.rows.some((r) => r.actual != null);
   const call = p.calls.includes("sat") ? "sat" : "fri";
-  const pick = [...p.rows].sort((a, b) => b[call]!.p_win - a[call]!.p_win)[0];
+  const pick = p.rows.find((r) => r[call]?.pos === 1) ?? p.rows[0];
   const winner = p.rows.find((r) => r.actual === 1);
   const top = [...p.rows].sort((a, b) => best(b).p_win - best(a).p_win).slice(0, 6);
   const max = Math.max(...top.flatMap((r) => [r.sat?.p_win ?? 0, r.fri?.p_win ?? 0]));
-  const friPick = [...p.rows].sort((a, b) => b.fri!.p_win - a.fri!.p_win)[0];
+  const friPick = p.rows.find((r) => r.fri?.pos === 1) ?? p.rows[0];
   return (
     <>
       <h3 className="pred-head">

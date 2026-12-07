@@ -114,12 +114,12 @@ def reasons(m, df: pd.DataFrame, feats: list[str]) -> list[list[str]]:
 
 
 def predict(m, df: pd.DataFrame, feats: list[str], T: float) -> pd.DataFrame:
-    """Adds score, p_win/p_podium/p_points/exp_pos (simulated per race), pred_pos (by exp_pos) and why."""
+    """Adds score, p_win/p_podium/p_points/exp_pos (simulated per race), pred_pos (by score) and why."""
     out = df.assign(score=m.predict(df[feats]), why=reasons(m, df, feats))
     parts = []
     for _rid, g in out.groupby("race_id", sort=False):
         g = g.assign(**simulate(g.score.to_numpy(), T))
-        g = g.sort_values(["exp_pos", "score"], ascending=[True, False])
+        g = g.sort_values("score", ascending=False, kind="stable")  # exact; the simulated exp_pos is noisy
         parts.append(g.assign(pred_pos=np.arange(1, len(g) + 1)))
     return pd.concat(parts)
 

@@ -220,10 +220,10 @@ def main(argv=None) -> None:
               f"without winner {a['winner']}% rho {a['rho']}")
 
     nxt_json = None
-    if nxt and calls:
+    if nxt and calls and nxt_rows:
         nd = df[df.race_id == nxt["race_id"]]
         fri = predict(fit(_scope(done, "fri"), FRI, best["fri"]), nd, FRI, best["fri"].T).sort_values("pred_pos")
-        sat = predict(fit(done, SAT, best["sat"]), nd, SAT, best["sat"].T) if "sat" in calls else None
+        sat = predict(fit(_scope(done, "sat"), SAT, best["sat"]), nd, SAT, best["sat"].T) if "sat" in calls else None
         nxt_json = {**{k: nxt[k] for k in ("race_id", "year", "round", "date")}, "calls": calls,
                     "rows": race_rows(fri, sat)}
         print(f"\n== Next race {nxt['year']} R{nxt['round']}: calls {calls} ==")
