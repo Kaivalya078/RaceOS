@@ -24,6 +24,9 @@ from app.strategy.plans import MIN_STINT, SC_FACTOR, VSC_FACTOR, families, green
 OUT = Path("data/strategy")
 FROM = 2023  # the first season with a previous year to learn from
 MIN_SC_RACES = 3  # fewer earlier races at a track than this: use the rate over all earlier races
+TRACK_TYRES = False  # tyre pace/wear from earlier years here made forecasts worse (14.8s vs 11.2s): season-wide
+LIFE_PCT = 90  # a compound's life = this percentile of the stints teams ran on it
+MIN_STINTS = 20  # stints needed on a compound before they set its life
 RUN_TOL = 0.5  # practice long-run laps further than this from the run's median are cool-down or push laps
 
 
@@ -61,6 +64,27 @@ def _median_fit(fits: list[Fit], N: int, rates: tuple[float, float], pit: float)
                p_sc=rates[0], p_vsc=rates[1], N=N)
 
 
+def tyre_life(track: list, season: list, N: int, min_n: int = MIN_STINTS) -> dict[str, float]:
+    """How long each compound lasts, from the stints teams ran: (stints frame, race laps) pairs from earlier
+    races at this track, else from the whole season as a share of race distance. Too few stints: no limit.
+    Never below a quarter of the race, so a 3-stop plan always fits."""
+    def lens(pairs, share):
+        if not pairs:
+            return pd.DataFrame(columns=["compound", "n"])
+        d = pd.concat([s.assign(n=(s.end_lap - s.start_lap + 1) / (n if share else 1)) for s, n in pairs])
+        return d[["compound", "n"]]
+    t, s = lens(track, False), lens(season, True)
+    out = {}
+    for c in DRY:
+        tc, sc = t.n[t.compound == c], s.n[s.compound == c]
+        if len(tc) >= min_n:
+            life = np.percentile(tc, LIFE_PCT)
+        else:
+            life = np.percentile(sc, LIFE_PCT) * N if len(sc) >= min_n else np.inf
+        out[c] = float(max(life, np.ceil(N / 4)))
+    return out
+
+
 def clean_runs(runs: pd.DataFrame) -> pd.DataFrame:
     """Practice long runs without cool-down or push laps; runs left shorter than MIN_STINT laps are dropped."""
     k = runs[(runs.lap_time - runs.groupby("run").lap_time.transform("median")).abs() <= RUN_TOL]
@@ -94,7 +118,12 @@ def before_fit(race_key, practice: pd.DataFrame, history: dict) -> Fit | None:
     pr = practice[(practice["year"] == race_key[0]) & (practice["round"] == race_key[1])]
     runs = clean_runs(_long_runs(pr)) if len(pr) else pr
     weekend = fit_laps(runs, N, fuel=(prior or default).fuel, group="run") if len(runs) else None
-    return replace(shrink(prior, weekend, default), N=N)
+    f = replace(shrink(prior if TRACK_TYRES else None, weekend, default), N=N)
+    if prior and not TRACK_TYRES:  # this track's pit lane and safety cars still count
+        f = replace(f, pit_loss=prior.pit_loss, p_sc=prior.p_sc, p_vsc=prior.p_vsc)
+    life = tyre_life([(stints(history["races"][k]), race_length(history["races"][k])) for k in same],
+                     [(stints(history["races"][k]), race_length(history["races"][k])) for k in earlier], N)
+    return replace(f, tyres={c: replace(t, life=life[c]) for c, t in f.tyres.items()})
 
 
 def _neutral(race_laps: pd.DataFrame) -> dict[int, str]:
@@ -120,10 +149,11 @@ def best_time(fit: Fit, neutral: dict[int, str]) -> float:
 
 def verdicts(race_laps: pd.DataFrame, fit: Fit, N: int) -> list[dict]:
     """Each driver's plan against the best one. lost_s is None for a driver who didn't finish on the lead lap."""
-    fit = replace(fit, N=N)
+    st = stints(race_laps)
+    life = tyre_life([(st, N)], [], N, min_n=5)  # hindsight: no longer than teams ran that day
+    fit = replace(fit, N=N, tyres={c: replace(t, life=life[c]) for c, t in fit.tyres.items()})
     neutral = _neutral(race_laps)
     best = best_time(fit, neutral)
-    st = stints(race_laps)
     out = []
     for abbr, d in race_laps.groupby("abbr"):
         s = st[st.abbr == abbr]
@@ -237,7 +267,8 @@ def main(argv=None) -> None:
 
     print("\n== Fitted numbers (before the race: practice + earlier years here) ==")
     print("  compound offset/wear per lap (s) @cliff age, fuel s/lap of fuel, pit loss, SC/VSC starts per lap")
-    out, back, check = [], {"after": [], "before": [], "baseline": []}, {"winner": 0, "top3": 0, "n": 0}
+    out, back, check = [], {"after": [], "before": [], "baseline": []}, (
+        {"winner": 0, "top3": 0, "in_top3_plans": 0, "stops": 0, "n": 0})
     name = lambda k: f"{k[0]} R{k[1]:<2} {meta[k]['circuit_id']}"  # noqa: E731
     for k in sorted(k for k in meta if k[0] >= FROM and (k in races or k in wet)):
         m = meta[k]
@@ -264,6 +295,8 @@ def main(argv=None) -> None:
             check["n"] += 1
             check["winner"] += plans[0]["compounds"] == fam[top[0]]
             check["top3"] += any(plans[0]["compounds"] == fam.get(a) for a in top[:3])
+            check["in_top3_plans"] += any(p["compounds"] == fam[top[0]] for p in plans[:3])
+            check["stops"] += plans[0]["stops"] == len(fam[top[0]]) - 1
         for v in vs:
             v["driver"] = amap.get((k[0], v["driver"]), v["driver"])
         out.append({"race_id": int(m["race_id"]), "year": k[0], "round": k[1], "wet": False,
@@ -280,6 +313,8 @@ def main(argv=None) -> None:
     n = max(check["n"], 1)
     print(f"  winner used it: {check['winner']}/{check['n']} ({100 * check['winner'] / n:.0f}%)"
           f"   any of the top 3: {check['top3']}/{check['n']} ({100 * check['top3'] / n:.0f}%)")
+    print(f"  winner's plan in our top 3: {check['in_top3_plans']}/{check['n']}"
+          f"   same number of stops as the winner: {check['stops']}/{check['n']}")
 
     print("\n== Next race ==")
     nxt = None

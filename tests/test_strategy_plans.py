@@ -75,3 +75,12 @@ def test_plan_time_sc_stop_is_cheaper():
     green = plan_time(f, ("MEDIUM", "HARD"), [20])
     assert plan_time(f, ("MEDIUM", "HARD"), [20], {20: "sc"}) == pytest.approx(green - 11.0)
     assert plan_time(f, ("MEDIUM", "HARD"), [20], {21: "vsc"}) == pytest.approx(green - 22 * 0.3)
+
+
+def test_tyre_life_caps_stints():
+    f = fit(soft=(-3.0, 0.0), hard=(0.0, 0.0))
+    f.tyres["SOFT"].life = 12
+    stops, _ = green_costs(f, ("SOFT", "HARD"))
+    assert len(stops) and stops[:, 0].max() <= 12
+    stops, _ = green_costs(f, ("HARD", "SOFT"))
+    assert (50 - stops[:, 0]).max() <= 12

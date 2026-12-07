@@ -89,3 +89,17 @@ def test_clean_runs_drops_cool_down_laps():
                       "lap_time": [90, 90.2, 95, 90.1, 90.3, 90.2, 90.4] + [80, 85, 90, 95, 99]})
     k = clean_runs(r)
     assert k.lap_time.tolist() == [90, 90.2, 90.1, 90.3, 90.2, 90.4]
+
+
+def test_tyre_life_from_track_then_season():
+    from app.strategy.train import tyre_life
+    st = lambda comp, lens: pd.DataFrame({"compound": [comp] * len(lens), "start_lap": [1] * len(lens),  # noqa: E731
+                                          "end_lap": lens})
+    track = [(pd.concat([st("SOFT", [10] * 9 + [20]), st("HARD", [30] * 25)]), 50)]
+    season = [(st("MEDIUM", [25] * 30), 50)]
+    life = tyre_life(track, season, 60)
+    assert life["SOFT"] == np.inf  # 10 stints anywhere is too few to set a limit
+    assert life["HARD"] == 30  # enough at this track
+    assert life["MEDIUM"] == 30  # season: half the race distance x 60 laps
+    short = tyre_life([(st("HARD", [5] * 25), 50)], [], 60)
+    assert short["HARD"] == 15  # never below a quarter of the race, so a 3-stop plan fits

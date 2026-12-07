@@ -19,6 +19,7 @@ class Tyre:
     cliff_age: float
     cliff_k: float
     laps: int
+    life: float = np.inf  # longest stint a plan may use on this compound
 
 
 @dataclass
@@ -125,8 +126,7 @@ def _blend(p: Tyre, w: Tyre | None) -> Tyre:
     else:
         cliff = (mix(p.cliff_age, w.cliff_age), mix(p.cliff_k, w.cliff_k))
     return Tyre(offset=p.offset if np.isnan(w.offset) else mix(p.offset, w.offset), deg=mix(p.deg, w.deg),
-                cliff_age=cliff[0], cliff_k=cliff[1],
-                laps=p.laps + w.laps)
+                cliff_age=cliff[0], cliff_k=cliff[1], laps=p.laps + w.laps, life=p.life)
 
 
 def shrink(prior: Fit | None, weekend: Fit | None, default: Fit) -> Fit:

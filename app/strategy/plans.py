@@ -66,6 +66,7 @@ def green_costs(fit: Fit, fam: tuple[str, ...]) -> tuple[np.ndarray, np.ndarray]
     keeping those within KEEP_S of the family's best."""
     k, N = len(fam) - 1, fit.N
     L = _lengths(N, k)
+    L = L[np.all([L[:, i] <= fit.tyres[c].life for i, c in enumerate(fam)], axis=0)] if len(L) else L
     if not len(L):
         return np.empty((0, k), int), np.empty(0)
     cost = _fixed(fit) + k * fit.pit_loss + sum(_stint_cost(fit, c, N)[L[:, i]] for i, c in enumerate(fam))
