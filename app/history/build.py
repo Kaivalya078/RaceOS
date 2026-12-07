@@ -184,11 +184,21 @@ def driver_payload(driver: dict, seasons: list[dict], totals: dict, results: lis
             "titles": driver["total_championship_wins"], "totals": totals, "seasons": seasons, "results": results}
 
 
-def constructor_payload(constructor: dict, seasons: list[dict], totals: dict) -> dict:
+def lineage(rows: list[dict]) -> dict[str, list[dict]]:
+    """constructor_chronology rows -> {constructor id: its whole chain in order [{id, from, to}]}.
+    F1DB repeats the full chain under every member, own entry included. Teams that never renamed are left out."""
+    out: dict[str, list[dict]] = {}
+    for r in sorted(rows, key=lambda r: (r["constructor_id"], r["position_display_order"])):
+        out.setdefault(r["constructor_id"], []).append(
+            {"id": r["other_constructor_id"], "from": r["year_from"], "to": r["year_to"]})
+    return {k: v for k, v in out.items() if any(x["id"] != k for x in v)}
+
+
+def constructor_payload(constructor: dict, seasons: list[dict], totals: dict, chain: list[dict] | None = None) -> dict:
     return {"id": constructor["id"], "name": constructor["name"], "full_name": constructor["full_name"],
             "nationality": constructor["nationality"], "cc": constructor.get("cc"),
             "titles": constructor["total_championship_wins"],
-            "totals": totals, "seasons": seasons}
+            "totals": totals, "seasons": seasons, "lineage": chain or []}
 
 
 def circuit_payload(circuit: dict, races: list[dict], outline_from: dict | None) -> dict:
