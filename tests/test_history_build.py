@@ -158,3 +158,17 @@ def test_season_payload_carries_team_per_driver():
     fins = [{"race_id": 11, "driver_id": "x", "position_number": 1, "position_text": "1", "constructor_id": "b"},
             {"race_id": 10, "driver_id": "x", "position_number": 1, "position_text": "1", "constructor_id": "a"}]
     assert season_payload(2026, races, drivers, [], [], fins)["drivers"][0]["team"] == "b"
+
+
+def test_lineage_groups_and_orders_chain():
+    from app.history.build import lineage
+    def r(cid, order, other, y0, y1):
+        return {"constructor_id": cid, "position_display_order": order, "other_constructor_id": other,
+                "year_from": y0, "year_to": y1}
+
+    rows = [r("rb", 2, "toro-rosso", 2006, 2019), r("rb", 1, "minardi", 1985, 2005), r("rb", 3, "rb", 2020, None),
+            r("solo", 1, "solo", 1990, None)]
+    out = lineage(rows)
+    assert out["rb"] == [{"id": "minardi", "from": 1985, "to": 2005}, {"id": "toro-rosso", "from": 2006, "to": 2019},
+                         {"id": "rb", "from": 2020, "to": None}]
+    assert "solo" not in out  # a team that never changed name has no lineage to show

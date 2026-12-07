@@ -128,6 +128,7 @@ td.n, th.n { text-align: right; }
 .rounds td { padding: 8px; border-bottom: 1px solid #262a30; }
 .rounds tr:hover td { background: var(--pit); }
 .rounds td.n { width: 3ch; text-align: right; color: var(--gravel); }
+.rounds td.wrap { white-space: normal; }
 
 .foot { color: var(--gravel); font-size: 13px; padding-top: 40px; padding-bottom: 40px; }
 

@@ -14,6 +14,7 @@ from app.history.build import (
     circuit_payload,
     constructor_payload,
     driver_payload,
+    lineage,
     p1_driver_map,
     race_payload,
     race_slug,
@@ -156,6 +157,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict], public: Path |
         for r in rows:
             if r["type"] == "RACE_RESULT":
                 con_rows[r["constructor_id"]].append(r)
+    chains = lineage(_rows(e, "select * from f1db.constructor_chronology"))
     con_index = []
     for c in _rows(e, "select * from f1db.constructor order by name"):
         c["nationality"] = country[c["country_id"]]["demonym"] or country[c["country_id"]]["name"]
@@ -165,7 +167,7 @@ def export_history(e, out: Path, p1: dict[tuple[int, int], dict], public: Path |
         seasons = [{"year": y, "engines": sorted(eng), "drivers": sorted(drivers_of[c["id"]][y]),
                     "pos": cs.get((y, c["id"]), {}).get("position_text"), "pts": cs.get((y, c["id"]), {}).get("points")}
                    for y, eng in sorted(engines[c["id"]].items())]
-        _write(out / "constructors" / f"{c['id']}.json", constructor_payload(c, seasons, totals))
+        _write(out / "constructors" / f"{c['id']}.json", constructor_payload(c, seasons, totals, chains.get(c["id"])))
         yrs = [s["year"] for s in seasons]
         con_index.append({"id": c["id"], "name": c["name"], "nat": c["nationality"], "cc": c["cc"],
                           "from": min(yrs) if yrs else None, "to": max(yrs) if yrs else None,

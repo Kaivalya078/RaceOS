@@ -48,6 +48,8 @@ export type HDriver = {
 export type HConstructor = {
   id: string; name: string; full_name: string; nationality: string; cc: string | null; titles: number; totals: Totals;
   seasons: { year: number; engines: string[]; drivers: string[]; pos: string | null; pts: number | null }[];
+  /** The team's whole name-change chain, oldest first, own entry included; empty if it never changed name. */
+  lineage: { id: string; from: number; to: number | null }[];
 };
 export type HCircuitRow = { id: string; name: string; place: string; country: string; cc: string | null; races: number; last: number | null };
 export type HCircuit = {
