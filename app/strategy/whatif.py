@@ -3,13 +3,30 @@
 Everyone else keeps their real plan, pace, retirement and the race's real safety-car laps; the swapped car's mean
 finishing place and F1 points come from S scenarios per plan. The car's real plan is always one of the rows, so a
 difference against it comes from the same batch of scenarios."""
-from dataclasses import dataclass
+import json
+import os
+import time
+from dataclasses import dataclass, replace
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
+import pandas as pd
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
 
+from app.predictor.data import history_rows
 from app.strategy.choose import F1_POINTS, Plan, candidates
-from app.strategy.field import Car, Traffic, plan_laps, run_field
+from app.strategy.data import is_wet, lap_flags, load_laps, race_length
+from app.strategy.field import Car, Traffic, plan_laps, run_field, simulate_race
+from app.strategy.field_data import replay_inputs
 from app.strategy.model import Fit
+from app.strategy.replay import _grids, replay_mae
+from app.strategy.traffic import fit_pairs, race_pairs
+from app.strategy.train import FROM, build_history
+
+OUT = Path("data/strategy")
+S, K = 100, 6  # scenarios per plan; plans per driver besides the real one
 
 
 @dataclass(frozen=True)
@@ -58,3 +75,77 @@ def what_if(fit: Fit, cars: list[Car], traffic: Traffic, sc: np.ndarray, vsc: np
                            p == (car.compounds, car.stops)) for j, p in enumerate(plans)]
         out[car.abbr] = sorted(rows, key=lambda r: r.place)
     return out
+
+
+def _num(x: float) -> float | None:
+    return None if x is None or np.isnan(x) else round(float(x), 3)
+
+
+def build_race(race_laps: pd.DataFrame, fit: Fit, grid: dict[str, int], traffic: Traffic, driver_ids: dict[str, str],
+               S: int = S, seed: int = 0) -> dict:
+    """The what-if page for one race. Drivers without an id in `driver_ids` are left out."""
+    N = race_length(race_laps)
+    f = replace(fit, N=N)
+    cars, sc, vsc = replay_inputs(race_laps, f, grid)
+    rows = what_if(f, cars, traffic, sc, vsc, S=S, seed=seed)
+    base = simulate_race(f, cars, traffic, np.repeat(sc, S, 0), np.repeat(vsc, S, 0),
+                         np.random.default_rng(seed)).finish.mean(0)
+    last = race_laps[race_laps.lap_number == N].set_index("abbr").position
+    drivers = []
+    for i, c in enumerate(cars):
+        if c.abbr not in driver_ids:
+            continue
+        done = c.retire is None and c.abbr in last.index and pd.notna(last[c.abbr])
+        drivers.append({
+            "driver": driver_ids[c.abbr], "abbr": c.abbr, "grid": c.grid, "actual": int(last[c.abbr]) if done else None,
+            "retired_lap": c.retire, "sim_place": _num(base[i]),
+            "plans": [{"compounds": list(r.compounds), "stops": list(r.stops), "place": round(r.place, 2),
+                       "points": round(r.points, 2), "real": r.real} for r in rows[c.abbr]]})
+    replay = replay_mae(race_laps, fit, grid, traffic, seed=seed)
+    return {"laps": N, "sc_laps": [int(x) + 1 for x in np.flatnonzero(sc[0])],
+            "vsc_laps": [int(x) + 1 for x in np.flatnonzero(vsc[0])],
+            "replay": {k: (int(v) if k == "n" else _num(v)) for k, v in replay.items()}, "drivers": drivers}
+
+
+def main() -> None:
+    t0 = time.time()
+    load_dotenv()
+    e = create_engine(os.environ["SYNC_DATABASE_URL"])
+    rows = history_rows(e)
+    grids = _grids(rows)
+    ids: dict = {}
+    for r in rows:
+        ids.setdefault((r["year"], r["round"]), {})[r["abbr"]] = r["driver_id"]
+    info = pd.read_sql("""select id race_id, year, round, date::text date, circuit_id,
+                                 coalesce(scheduled_laps, laps) laps from f1db.race where year >= 2022""", e)
+    meta = {(r.year, r["round"]): r.to_dict() for _, r in info.iterrows()}
+    races = {}
+    for k, d in load_laps(e, ("race",)).groupby(["year", "round"]):
+        k = (int(k[0]), int(k[1]))
+        if k in meta and not is_wet(d):
+            races[k] = d.reset_index(drop=True)
+    after = build_history(races, meta)["after"]
+    pairs, out = {}, []
+    print(f"== Data loaded ({time.time() - t0:.0f}s): {len(races)} dry races ==", flush=True)
+    for k in sorted(k for k in races if k[0] >= FROM and k in after and k in grids):
+        if lap_flags(races[k].track_status).red.any():
+            continue
+        before = [j for j in races if j in after and meta[j]["date"] < meta[k]["date"]]
+        for j in before:
+            if j not in pairs:
+                pairs[j] = race_pairs(races[j], after[j])
+        traffic = fit_pairs([pairs[j] for j in before])
+        page = build_race(races[k], after[k], grids[k], traffic, ids.get(k, {}), seed=k[0] * 100 + k[1])
+        out.append({"race_id": meta[k]["race_id"], "year": k[0], "round": k[1], "circuit": meta[k]["circuit_id"],
+                    **page})
+        print(f"  {k[0]} R{k[1]:<2} {meta[k]['circuit_id']:<22} {len(page['drivers'])} drivers, replay error "
+              f"{page['replay']['sim']} ({time.time() - t0:.0f}s)", flush=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "whatif.json").write_text(json.dumps({
+        "trained_at": datetime.now().isoformat(timespec="seconds"), "settings": {"S": S, "k": K}, "races": out},
+        separators=(",", ":")), encoding="utf-8")
+    print(f"\n== Saved {OUT / 'whatif.json'}: {len(out)} races ({time.time() - t0:.0f}s) ==")
+
+
+if __name__ == "__main__":
+    main()
