@@ -37,16 +37,16 @@ export default function WhatIfTab({ data, names }: { data: HWhatIf; names: Recor
         {d.sim_place != null && d.retired_lap == null && <span className="mut"> · the replay has them at P{d.sim_place.toFixed(1)} on the plan they ran</span>}</h3>
       {real ? (
         <div className="scroll-x"><table className="rounds">
-          <thead><tr><th>Plan</th><th className="n">Expected finish</th><th className="n">Points</th><th>Against what they ran</th></tr></thead>
+          <thead><tr><th>Plan</th><th className="n" title="Expected finish: the average over 100 simulated races">Finish</th><th className="n hide-sm">Points</th><th>vs real plan</th></tr></thead>
           <tbody>{d.plans.map((p) => {
             const c = compare(p.place, real.place);
             return (
               <tr key={`${p.compounds.join("")}-${p.stops.join(",")}`}>
-                <td><Chips compounds={p.compounds} />{planName(p.compounds)} <span className="mut">{stopsText(p.stops)}</span>
-                  {p.real && <span className="tag">ran this</span>}</td>
+                <td className="wrap"><Chips compounds={p.compounds} />{planName(p.compounds)}{p.real && <span className="tag">ran this</span>}
+                  <div className="mut">{stopsText(p.stops)}</div></td>
                 <td className="n">P{p.place.toFixed(1)}</td>
-                <td className="n">{p.points.toFixed(1)}</td>
-                <td className={c.tone === "flat" ? "mut" : c.tone}>{p.real ? "" : c.text}</td>
+                <td className="n hide-sm">{p.points.toFixed(1)}</td>
+                <td className={`wrap ${c.tone === "flat" ? "mut" : c.tone}`}>{p.real ? "" : c.text}</td>
               </tr>
             );
           })}</tbody>
