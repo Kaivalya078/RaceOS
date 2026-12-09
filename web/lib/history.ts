@@ -126,6 +126,24 @@ export function getPrediction(year: number, slug: string): HPrediction | null {
     ? read<HPrediction>("predictions", String(year), `${slug}.json`) : null;
 }
 
+// Strategy lab (app/strategy/whatif.py -> whatif.json -> run.py); optional, null when not exported
+export type HWhatIfPlan = { compounds: string[]; stops: number[]; place: number; points: number; real: boolean };
+export type HWhatIfDriver = { driver: string; abbr: string; grid: number; actual: number | null;
+  retired_lap: number | null; sim_place: number | null; plans: HWhatIfPlan[] };
+export type HReplay = { sim: number | null; grid: number | null; alone: number | null; n: number };
+export type HWhatIf = { race: RaceRef; laps: number; sc_laps: number[]; vsc_laps: number[]; replay: HReplay;
+  drivers: HWhatIfDriver[] };
+export type HVerdict = { n: number; eta: number | null; sim: { top1: number; top3: number; logp: number };
+  phase_a: number; mh: number; top3_fixed: number; mode: number; hist_logp: number };
+export type HStrategyIndex = { races: (RaceRef & { round: number; sim_error: number | null })[];
+  replay: { sim: number; grid: number; alone: number; n: number }; verdict: HVerdict | null };
+export function getWhatIf(year: number, slug: string): HWhatIf | null {
+  return existsSync(path.join(ROOT, "whatif", String(year), `${slug}.json`))
+    ? read<HWhatIf>("whatif", String(year), `${slug}.json`) : null;
+}
+export const getStrategyIndex = (): HStrategyIndex | null =>
+  existsSync(path.join(ROOT, "strategy.json")) ? read<HStrategyIndex>("strategy.json") : null;
+
 let names: Map<string, string> | null = null;
 /** Display name for a driver, constructor or engine-maker id. Constructor names win over engine names
  *  (same id, e.g. "ferrari"). */
