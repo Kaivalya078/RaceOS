@@ -29,9 +29,12 @@ def sim_laps(seed):
             age = n - (c.stops[0] if k else 0)
             rows.append({"abbr": c.abbr, "lap_number": n, "lap_time": lap_time[n - 1, i],
                          "position": position[n - 1, i], "compound": c.compounds[k], "tyre_age": age,
+                         "stint_number": k + 1, "is_valid": True,
                          "track_status": "1", "pit_in_time": 1.0 if n == c.stops[0] else np.nan,
                          "pit_out_time": 2.0 if n == c.stops[0] + 1 else np.nan})
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    df.attrs["grid"] = {c.abbr: c.grid for c in cars}
+    return df
 
 
 def test_fit_traffic_recovers_settings():

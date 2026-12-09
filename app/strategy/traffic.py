@@ -59,11 +59,19 @@ def _pairs(laps: pd.DataFrame, fit: Fit, dirty_gap: float) -> pd.DataFrame:
     return out
 
 
+def race_pairs(laps: pd.DataFrame, fit: Fit) -> pd.DataFrame:
+    """One race's following pairs (the part of the fit that costs time), to be cached and pooled by fit_pairs."""
+    return _pairs(laps, fit, Traffic(0, 0, 0).dirty_gap)
+
+
 def fit_traffic(races: list[tuple[pd.DataFrame, Fit]]) -> Traffic:
     """races: (laps with position, a Fit for that race). dirty_gap and hold_gap keep their defaults."""
+    return fit_pairs([race_pairs(laps, fit) for laps, fit in races])
+
+
+def fit_pairs(pairs: list[pd.DataFrame]) -> Traffic:
     base = Traffic(0, 0, 0)
-    pr = [_pairs(laps, fit, base.dirty_gap) for laps, fit in races]
-    pr = pd.concat(pr, ignore_index=True) if pr else pd.DataFrame(columns=["res", "adv", "gap", "swapped"])
+    pr = pd.concat(pairs, ignore_index=True) if pairs else pd.DataFrame(columns=["res", "adv", "gap", "swapped"])
     if len(pr) < MIN_PAIRS:
         return replace(FALLBACK, dirty_gap=base.dirty_gap, hold_gap=base.hold_gap)
     # dirty air: a follower slower than the car ahead by at least the following gap isn't held back by it, so its
