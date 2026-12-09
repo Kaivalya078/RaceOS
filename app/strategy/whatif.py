@@ -27,6 +27,7 @@ from app.strategy.train import FROM, build_history
 
 OUT = Path("data/strategy")
 S, K = 100, 6  # scenarios per plan; plans per driver besides the real one
+CLASSIFIED = 0.9  # a car that completed this share of the race distance is a finisher, not a retirement
 
 
 @dataclass(frozen=True)
@@ -87,10 +88,12 @@ def build_race(race_laps: pd.DataFrame, fit: Fit, grid: dict[str, int], traffic:
     N = race_length(race_laps)
     f = replace(fit, N=N)
     cars, sc, vsc = replay_inputs(race_laps, f, grid)
+    # a car a lap or two down finished the race: let it run the full distance (the clock puts it behind the leaders)
+    cars = [replace(c, retire=None) if c.retire is not None and c.retire >= CLASSIFIED * N else c for c in cars]
     rows = what_if(f, cars, traffic, sc, vsc, S=S, seed=seed)
     base = simulate_race(f, cars, traffic, np.repeat(sc, S, 0), np.repeat(vsc, S, 0),
                          np.random.default_rng(seed)).finish.mean(0)
-    last = race_laps[race_laps.lap_number == N].set_index("abbr").position
+    last = race_laps.sort_values("lap_number").groupby("abbr").position.last()  # each car's final position
     drivers = []
     for i, c in enumerate(cars):
         if c.abbr not in driver_ids:

@@ -73,12 +73,14 @@ def test_same_seed_same_answer():
 
 
 def race_world():
-    """A 20-car synthetic race: a safety car on laps 10-12, D5 stops on lap 20, D19 has no driver id."""
+    """A 20-car synthetic race: safety car on laps 10-12, D5 retires on lap 20, D6 finishes a lap down (47 of 50),
+    D19 has no driver id."""
     from tests.test_strategy_traffic import TRUE, sim_laps
     laps = sim_laps(3)
     grid = laps.attrs["grid"]
     laps.loc[laps.lap_number.between(10, 12), "track_status"] = "4"
-    laps = laps[~((laps.abbr == "D5") & (laps.lap_number > 20))].reset_index(drop=True)
+    laps = laps[~((laps.abbr == "D5") & (laps.lap_number > 20))]
+    laps = laps[~((laps.abbr == "D6") & (laps.lap_number > 47))].reset_index(drop=True)  # a lapped finisher
     ids = {f"D{i}": f"id{i}" for i in range(19)}
     return laps, grid, TRUE, ids
 
@@ -93,7 +95,7 @@ def test_build_race_shape():
     assert len(by) == 19 and "D19" not in by and by["D0"]["driver"] == "id0"
     for d in got["drivers"]:
         assert {"driver", "abbr", "grid", "actual", "retired_lap", "sim_place", "plans"} <= set(d)
-        if d["abbr"] != "D5":
+        if d["abbr"] != "D5":  # everyone else, including the lapped D6, finished
             assert sum(p["real"] for p in d["plans"]) == 1 and d["retired_lap"] is None and d["actual"] >= 1
             assert all({"compounds", "stops", "place", "points", "real"} == set(p) for p in d["plans"])
     assert by["D5"]["plans"] == [] and by["D5"]["retired_lap"] == 20 and by["D5"]["actual"] is None
@@ -104,3 +106,10 @@ def test_driver_without_id_is_dropped():
     laps, grid, traffic, ids = race_world()
     got = build_race(laps, fit(), grid, traffic, {"D0": "id0"}, S=20)
     assert [d["abbr"] for d in got["drivers"]] == ["D0"]
+
+
+def test_lapped_finisher_is_not_a_retirement():
+    from app.strategy.whatif import build_race
+    laps, grid, traffic, ids = race_world()
+    d6 = next(d for d in build_race(laps, fit(), grid, traffic, ids, S=20)["drivers"] if d["abbr"] == "D6")
+    assert d6["retired_lap"] is None and d6["actual"] is not None and len(d6["plans"]) >= 2
