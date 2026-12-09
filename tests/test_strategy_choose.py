@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from app.strategy.choose import F1_POINTS, candidates, fictitious_play
 from app.strategy.field import Car, Traffic
@@ -55,3 +56,19 @@ def test_fictitious_play_drops_dominated_plans():
 
 def test_f1_points():
     assert F1_POINTS[0] == 25 and sum(F1_POINTS) == 101 and len(F1_POINTS) == 10
+
+
+def test_score_race():
+    from app.strategy.field_backtest import score_race
+    mh, sh, mhh = (("MEDIUM", "HARD"), (25,)), (("SOFT", "HARD"), (18,)), (("MEDIUM", "HARD", "HARD"), (15, 35))
+    cands = [mh, sh, mhh, (("MEDIUM", "HARD"), (30,))]  # a second MH: probability adds up by compound sequence
+    spread = np.array([[0.30, 0.20, 0.10, 0.40],   # car 0 (the winner): MH 0.70, SH 0.20, MHH 0.10
+                       [0.25, 0.25, 0.25, 0.25]])
+    real = [mh[0], mhh[0]]
+    got = score_race(spread, cands, real, 0)
+    assert got["top1"] and got["top3"]
+    assert got["logp"] == pytest.approx(np.mean([np.log(0.70), np.log(0.25)]))
+    assert not score_race(spread, cands, [sh[0], mhh[0]], 0)["top1"]
+    assert score_race(spread, cands, [sh[0], mhh[0]], 0)["top3"]  # SH is the winner car's second sequence
+    off = score_race(spread, cands, [("HARD", "SOFT"), mhh[0]], 0)  # not a candidate: floored at 1e-3
+    assert not off["top3"] and off["logp"] == pytest.approx(np.mean([np.log(1e-3), np.log(0.25)]))
