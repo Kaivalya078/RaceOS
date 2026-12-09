@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { pageMeta } from "@/lib/data";
 import { getStrategyIndex } from "@/lib/history";
 
@@ -8,11 +9,7 @@ const places = (x: number) => x.toFixed(2);
 
 export default function StrategyPage() {
   const s = getStrategyIndex();
-  if (!s) return (
-    <main className="wrap" data-section="strategy">
-      <div className="hero hero-text"><div><h1>Strategy lab</h1><p className="lede">Not exported yet.</p></div></div>
-    </main>
-  );
+  if (!s) notFound();
   const v = s.verdict, n = s.races.length;
   const row = (name: string, exact?: number, top3?: number, logp?: number) => (
     <tr key={name}><td>{name}</td><td className="n">{exact != null ? `${exact}/${v!.n}` : ""}</td>
