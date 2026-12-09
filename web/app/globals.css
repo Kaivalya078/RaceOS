@@ -31,6 +31,7 @@ body { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
 body:has(main[data-section="live"]) a[data-s="live"], body:has(main[data-section="season"]) a[data-s="season"],
 body:has(main[data-section="hopium"]) a[data-s="hopium"], body:has(main[data-section="compare"]) a[data-s="compare"], body:has(main[data-section="records"]) a[data-s="records"], body:has(main[data-section="stats"]) a[data-s="stats"], body:has(main[data-section="trends"]) a[data-s="trends"], body:has(main[data-section="nations"]) a[data-s="nations"], body:has(main[data-section="onthisday"]) a[data-s="onthisday"], body:has(main[data-section="h2h"]) a[data-s="h2h"], body:has(main[data-section="predictor"]) a[data-s="predictor"], body:has(main[data-section="path"]) a[data-s="path"], body:has(main[data-section="ccompare"]) a[data-s="ccompare"], body:has(main[data-section="engines"]) a[data-s="engines"], body:has(main[data-section="drivers"]) a[data-s="drivers"],
 body:has(main[data-section="constructors"]) a[data-s="constructors"],
+body:has(main[data-section="strategy"]) a[data-s="strategy"],
 body:has(main[data-section="circuits"]) a[data-s="circuits"] { color: var(--paint); border-left-color: var(--kerb); background: #1a1e24; }
 .menu { display: none; }
 .page { min-width: 0; }

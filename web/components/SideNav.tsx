@@ -1,12 +1,13 @@
-import { getSeasons } from "@/lib/history";
+import { getSeasons, getStrategyIndex } from "@/lib/history";
 
-const History = ({ latest }: { latest: number | undefined }) => (
+const History = ({ latest, strategy }: { latest: number | undefined; strategy: boolean }) => (
   <>
     <a href="/" data-s="live">Live</a>
     <a href={`/${latest}/`} data-s="season">Season</a>
     <a href="/hopium/" data-s="hopium">Hopium</a>
     <a href="/compare/" data-s="compare">Compare laps</a>
     <a href="/predictor/" data-s="predictor">Predictor</a>
+    {strategy && <a href="/strategy/" data-s="strategy">Strategy lab</a>}
     <div className="group">History</div>
     <a href="/drivers/" data-s="drivers">Drivers</a>
     <a href="/constructors/" data-s="constructors">Constructors</a>
@@ -29,13 +30,14 @@ const History = ({ latest }: { latest: number | undefined }) => (
  *  <main data-section="…">. */
 export default function SideNav() {
   const latest = getSeasons().at(-1)?.year;
+  const strategy = getStrategyIndex() !== null;
   return (
     <aside className="side">
       <a className="mark" href="/">RACEOS</a>
-      <nav className="sidenav" aria-label="Main"><History latest={latest} /></nav>
+      <nav className="sidenav" aria-label="Main"><History latest={latest} strategy={strategy} /></nav>
       <details className="menu">
         <summary>Menu</summary>
-        <nav aria-label="Main"><History latest={latest} /></nav>
+        <nav aria-label="Main"><History latest={latest} strategy={strategy} /></nav>
       </details>
     </aside>
   );
