@@ -9,7 +9,8 @@ def load_laps(e, session_types: tuple[str, ...], from_year: int = 2022) -> pd.Da
     types = ", ".join(f"'{t}'" for t in session_types)
     return pd.read_sql(f"""
         select s.year, s.round_number "round", s.session_type, l.driver_id abbr, l.lap_number, l.lap_time,
-               l.compound, l.tyre_age, l.stint_number, l.is_valid, l.pit_in_time, l.pit_out_time, l.track_status
+               l.compound, l.tyre_age, l.stint_number, l.is_valid, l.pit_in_time, l.pit_out_time, l.track_status,
+               l.position
         from laps l join sessions s on s.session_id = l.session_id
         where s.session_type in ({types}) and s.year >= {from_year}""", e)
 
