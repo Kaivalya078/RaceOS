@@ -91,6 +91,21 @@ def test_clean_runs_drops_cool_down_laps():
     assert k.lap_time.tolist() == [90, 90.2, 90.1, 90.3, 90.2, 90.4]
 
 
+def test_wear_from_life():
+    from dataclasses import replace
+
+    from app.strategy.train import wear_from_life
+    f = fit()
+    lives = {"SOFT": 15.0, "MEDIUM": 30.0, "HARD": np.inf}
+    f = replace(f, tyres={c: replace(t, life=lives[c], cliff_k=0.5) for c, t in f.tyres.items()})
+    g = wear_from_life(f)
+    assert g.tyres["SOFT"].deg == 2 * g.tyres["MEDIUM"].deg  # half the life, twice the wear
+    assert g.tyres["HARD"].deg == f.tyres["HARD"].deg  # no limit: untouched
+    assert all(t.cliff_k == 0 for t in g.tyres.values())
+    one = replace(f, tyres={c: replace(t, life=np.inf if c != "SOFT" else 15.0) for c, t in f.tyres.items()})
+    assert wear_from_life(one) is one  # a single limit says nothing about relative wear
+
+
 def test_tyre_life_from_track_then_season():
     from app.strategy.train import tyre_life
     st = lambda comp, lens: pd.DataFrame({"compound": [comp] * len(lens), "start_lap": [1] * len(lens),  # noqa: E731

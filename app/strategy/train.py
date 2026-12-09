@@ -123,7 +123,18 @@ def before_fit(race_key, practice: pd.DataFrame, history: dict) -> Fit | None:
         f = replace(f, pit_loss=prior.pit_loss, p_sc=prior.p_sc, p_vsc=prior.p_vsc)
     life = tyre_life([(stints(history["races"][k]), race_length(history["races"][k])) for k in same],
                      [(stints(history["races"][k]), race_length(history["races"][k])) for k in earlier], N)
-    return replace(f, tyres={c: replace(t, life=life[c]) for c, t in f.tyres.items()})
+    return wear_from_life(replace(f, tyres={c: replace(t, life=life[c]) for c, t in f.tyres.items()}))
+
+
+def wear_from_life(fit: Fit) -> Fit:
+    """Wear per lap from how long teams ran each compound: deg ∝ 1/life, scaled so the mean wear is the fit's.
+    Practice can't measure wear well; what teams chose to run can. Drops cliffs. Under two limited compounds: as is."""
+    lives = {c: t.life for c, t in fit.tyres.items() if np.isfinite(t.life)}
+    if len(lives) < 2:
+        return fit
+    k = np.mean([fit.tyres[c].deg for c in lives]) * np.mean(list(lives.values()))
+    return replace(fit, tyres={c: replace(t, deg=k / lives[c] if c in lives else t.deg, cliff_k=0)
+                               for c, t in fit.tyres.items()})
 
 
 def _neutral(race_laps: pd.DataFrame) -> dict[int, str]:
