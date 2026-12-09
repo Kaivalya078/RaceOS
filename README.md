@@ -90,4 +90,17 @@ vercel deploy --prebuilt --archive=tgz          # preview
 vercel deploy --prebuilt --archive=tgz --prod   # production
 ```
 
+### Clean up old deployments
+
+Every deploy stores a full copy of the site (about 270 MB), so deployments pile up fast: 30 of them used about
+8 GB of Vercel storage. After each deploy, delete everything except the live production one:
+
+```bash
+vercel inspect <production-alias>               # note the live deployment URL
+vercel ls raceos                                # all deployments; page with --next <cursor>
+vercel rm <old-url-1> <old-url-2> ... --yes     # never include the live URL
+```
+
+Also set Deployment Retention in the Vercel project settings so old deployments expire on their own.
+
 Timing data comes from FastF1. RaceOS is not affiliated with Formula 1.
